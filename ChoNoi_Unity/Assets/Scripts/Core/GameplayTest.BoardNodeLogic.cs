@@ -66,8 +66,9 @@ public partial class GameplayTest : MonoBehaviour
 
         //Debug.Log($"MOVING | {direction} | Angle: {angle}\' | Going from ({p.OccupiedNodeId}) to ({newState.WantedNodeId})");
         // Angles | 0 = Right, 90 = Up, 180 = Left, -90 = Down
-
-        if (newState.WantedNodeId != -1 && newState.WantedNodeId != p.PreviousNodeId)
+        //newState.WantedNodeId != p.PreviousNodeId
+        if (newState.WantedNodeId != -1 ||
+            (newState.WantedNodeId != p.PreviousNodeId && newState.TraveledNodeIds.Count == 1))
         {
             //phase = GamePhase.MoveAround;
             newState.GamePhase = GamePhase.MoveAround;

@@ -109,6 +109,13 @@ public class UIRenovateSelectorManager : MonoBehaviour
             {
                 OnAskRenovateStore(gameState.NewState.CurrentPlayer().EntityData);
             }
+
+            if (gameState.NewState.GamePhase is GameplayTest.GamePhase.EndTurn)
+            {
+                DeactivateSelectorContainer();
+                DeactivateAskGroup();
+                DestroyAllStoreboatSelectors();
+            }
         }
     }
 
@@ -138,7 +145,9 @@ public class UIRenovateSelectorManager : MonoBehaviour
     public void CancelRenovateAskButton()
     {
         // temp functionality
-        m_CancelRestockStore.RaiseEvent();
+        //m_CancelRestockStore.RaiseEvent();
+        _gameplayTest.QueueCommand(new UICancelCommand());
+
     }
 
     public void ConfirmRestockButton()

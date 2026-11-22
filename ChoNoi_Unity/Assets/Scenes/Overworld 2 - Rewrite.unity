@@ -31172,7 +31172,8 @@ Transform:
   m_LocalPosition: {x: -10.8276005, y: 1.6500001, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1318002657}
   m_Father: {fileID: 2065188309}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &524370120
@@ -89674,6 +89675,90 @@ MonoBehaviour:
   combatManagers: []
   overworldScene: {fileID: 0}
   m_ReturnToMainMenu: {fileID: 11400000, guid: c85b669722d3efb4491922442792d90f, type: 2}
+--- !u!1 &1318002656
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1318002657}
+  - component: {fileID: 1318002658}
+  m_Layer: 0
+  m_Name: Hanoi_houses (8)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1318002657
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1318002656}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.8433915, y: 0, z: 0, w: 0.53729963}
+  m_LocalPosition: {x: 0, y: -1.49, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 524370119}
+  m_LocalEulerAnglesHint: {x: 115, y: 0, z: 0}
+--- !u!212 &1318002658
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1318002656}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: b6bd71b1289f4554586bd77a9296de66, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: -14
+  m_Sprite: {fileID: -833606315, guid: bb8b3e4bf8b60464eb3ba5c8bc7439c0, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 3.4570312, y: 2.484375}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_MaskInteraction: 0
+  m_SpriteSortPoint: 0
 --- !u!1 &1320240544
 GameObject:
   m_ObjectHideFlags: 0
@@ -111282,7 +111367,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: b6bd71b1289f4554586bd77a9296de66, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111304,7 +111389,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -13
   m_Sprite: {fileID: 21300000, guid: 251d165d640caa9439d3f3ba925a991a, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.1764706}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 1
   m_FlipY: 0
   m_DrawMode: 0
@@ -151452,6 +151537,10 @@ PrefabInstance:
       propertyPath: m_fontSize
       value: 51.5
       objectReference: {fileID: 0}
+    - target: {fileID: 1392297798192811871, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1584946890315453368, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: m_SizeDelta.y
       value: 0
@@ -157495,7 +157584,7 @@ PrefabInstance:
     - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: debugItem1
       value: 
-      objectReference: {fileID: 11400000, guid: 4fd59672f461ffa4bb6c75f0339fc93d, type: 2}
+      objectReference: {fileID: 11400000, guid: 38cfb422c459a5246bab8b048c266049, type: 2}
     - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: debugItem2
       value: 
@@ -157679,6 +157768,10 @@ PrefabInstance:
     - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: debugCosmeticManagers.Array.data[3].playerColor.r
       value: 0.5568628
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.size
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: debugCosmeticManagers.Array.data[0].boatPaletteColorCount
@@ -157871,6 +157964,18 @@ PrefabInstance:
     - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: debugCosmeticManagers.Array.data[3].boatColorPalette.Array.size
       value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0]._poolName
+      value: ALL ENEMIES
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[1]._poolName
+      value: Lvl 1 - Potato, Pho, Fruit, Tea
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2]._poolName
+      value: Lvl 2.5 - Fruit, Tea, Fridge, Phin
       objectReference: {fileID: 0}
     - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: debugCosmeticManagers.Array.data[0].baggieColorPalette.Array.size
@@ -158417,6 +158522,18 @@ PrefabInstance:
       value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].AverageLevelReq
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[1].AverageLevelReq
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].AverageLevelReq
+      value: 2.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: debugCosmeticManagers.Array.data[0].baggieColorPalette.Array.data[0].a
       value: 1
       objectReference: {fileID: 0}
@@ -158928,6 +159045,122 @@ PrefabInstance:
       propertyPath: debugCosmeticManagers.Array.data[3].baggieColorPalette.Array.data[7].r
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.size
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[0].EnemyId
+      value: -1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[1].EnemyId
+      value: -2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[2].EnemyId
+      value: -3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[3].EnemyId
+      value: -4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[4].EnemyId
+      value: -5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[5].EnemyId
+      value: -6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[6].EnemyId
+      value: -7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[7].EnemyId
+      value: -8
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[1].EnemyEncounterInfos.Array.data[0].EnemyId
+      value: -1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[1].EnemyEncounterInfos.Array.data[1].EnemyId
+      value: -2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[1].EnemyEncounterInfos.Array.data[2].EnemyId
+      value: -3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[0].EnemyId
+      value: -3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[1].EnemyId
+      value: -4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[2].EnemyId
+      value: -5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[3].EnemyId
+      value: -7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[0].EncounterWeight
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[2].EncounterWeight
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[4].EncounterWeight
+      value: 25
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[5].EncounterWeight
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[6].EncounterWeight
+      value: 25
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[0].EnemyEncounterInfos.Array.data[7].EncounterWeight
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[1].EnemyEncounterInfos.Array.data[0].EncounterWeight
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[1].EnemyEncounterInfos.Array.data[2].EncounterWeight
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[0].EncounterWeight
+      value: 25
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[1].EncounterWeight
+      value: 25
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[2].EncounterWeight
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163175548394, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: _currentGameState.GameRuleset.EnemyPools.Array.data[2].EnemyEncounterInfos.Array.data[3].EncounterWeight
+      value: 25
+      objectReference: {fileID: 0}
     - target: {fileID: 6700546163252136676, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: m_SizeDelta.x
       value: 720
@@ -159022,6 +159255,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6700546163635772301, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6700546163640213544, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6700546163640213545, guid: 84bddb24974478f42b437d61898b6010, type: 3}
@@ -159600,6 +159837,10 @@ PrefabInstance:
       propertyPath: m_fontSize
       value: 29.5
       objectReference: {fileID: 0}
+    - target: {fileID: 7163165413464047543, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 13.09
+      objectReference: {fileID: 0}
     - target: {fileID: 7223170773286706745, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -160175,6 +160416,18 @@ PrefabInstance:
     - target: {fileID: 7579856092208466374, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7698805281377370631, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 14.38
+      objectReference: {fileID: 0}
+    - target: {fileID: 7698805282400837338, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 14.38
+      objectReference: {fileID: 0}
+    - target: {fileID: 7698805283240305069, guid: 84bddb24974478f42b437d61898b6010, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 14.38
       objectReference: {fileID: 0}
     - target: {fileID: 7710583955968815390, guid: 84bddb24974478f42b437d61898b6010, type: 3}
       propertyPath: m_AnchorMax.y

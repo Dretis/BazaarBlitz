@@ -6,6 +6,7 @@ using TMPro;
 using System.Linq;
 using Core;
 using Core.Events;
+using LitMotion.Animation;
 
 public class SpinDiceInfoHolder : MonoBehaviour
 {
@@ -14,6 +15,7 @@ public class SpinDiceInfoHolder : MonoBehaviour
     [SerializeField] private EntityPiece assignedPlayer;
 
     [Header("Motion Info")]
+    [SerializeField] private LitMotionAnimation _spinMotion;
     [SerializeField] private bool isChildDie = false;
     [SerializeField] private float yOffset = 2;
     [SerializeField] private float zOffset = -2;
@@ -192,7 +194,7 @@ public class SpinDiceInfoHolder : MonoBehaviour
 
     private void OnRollForMovement(int roll)
     {
-        if (GameplayTest.instance.currentPlayer != assignedPlayer) return;
+        //if (GameplayTest.instance.currentPlayer != assignedPlayer) return;
         if (!currentSelectedDie)
         {
             if (isChildDie) Destroy(gameObject);
@@ -248,13 +250,15 @@ public class SpinDiceInfoHolder : MonoBehaviour
 
         if (currentMotion.IsActive()) currentMotion.Cancel();
 
-        currentMotion = LMotion.Create(transform.localScale, Vector3.one * endScale, duration)
-            //.WithEase(Ease.InQuad)
-            .WithEase(Ease.OutBack)
-            .Bind(x => transform.localScale = x)
-            .AddTo(this.gameObject);
+        //currentMotion = LMotion.Create(transform.localScale, Vector3.one * endScale, duration)
+        //    //.WithEase(Ease.InQuad)
+        //    .WithEase(Ease.OutBack)
+        //    .Bind(x => transform.localScale = x)
+        //    .AddTo(this.gameObject);
 
-        GetComponent<DiceSpin>().canSpin = true;
+        _spinMotion.Play();
+
+        //GetComponent<DiceSpin>().canSpin = true;
     }
 
     private void DiceDisappear(float duration)
@@ -267,7 +271,9 @@ public class SpinDiceInfoHolder : MonoBehaviour
             .Bind(x => transform.localScale = x)
             .AddTo(this.gameObject);
 
-        GetComponent<DiceSpin>().canSpin = false;
+        _spinMotion.Stop();
+
+        //GetComponent<DiceSpin>().canSpin = false;
     }
 
     private void UpdateDiceNumbers(EntityData p)
@@ -303,5 +309,10 @@ public class SpinDiceInfoHolder : MonoBehaviour
             diceStatNumbers[i].colorGradientPreset = gradient;
             diceStatNumbers[i].text = "" + number;
         }
+    }
+
+    private void OnDestroy()
+    {
+        _spinMotion.Stop();
     }
 }

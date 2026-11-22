@@ -559,6 +559,7 @@ public partial class GameplayTest : MonoBehaviour
                         atkEntity.EntityData.Experience += poop.ExpGain;
 
                         defEntity.EntityData.Money -= moneyLoss;
+                        defEntity.EntityData.OccupiedNodeId -= _respawnNodeId;
                     }
 
                     atkEntity.EntityData.Statuses.Remove(Status.Fighting);

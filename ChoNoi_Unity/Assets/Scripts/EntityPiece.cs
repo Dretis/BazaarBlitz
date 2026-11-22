@@ -9,7 +9,6 @@ using Core;
 using LitMotion;
 using System.Collections;
 using LitMotion.Extensions;
-using UnityEngine.Analytics;
 
 /// <summary>
 /// Handles the visual aspects of a Player Baggie present on the board.
@@ -44,7 +43,8 @@ public class EntityPiece : MonoBehaviour
     public Color playerColor; // idk man
     public EntityInfo entityInfo; // Holds info about this specific being
     public SpriteRenderer playerSprite; // idk man
-    public RuntimeAnimatorController combatAnimatorController; // to use and send in combat
+    public RuntimeAnimatorController combatAnimatorController; // DELETE THIS
+    [SerializeField] private Animator _overworldAnimator;//_overworldAnimatorController; // DELETE THIS
 
     [Header("Player Score Info")]
     public int heldPoints = 0;
@@ -84,10 +84,14 @@ public class EntityPiece : MonoBehaviour
     public ParticleSystem coinSucking;
     public ParticleSystem levelUpRays;
     public ParticleSystem hitParticle;
+    public ParticleSystem meleeAura;
 
     [Header("Visual Text Effects")]
     public TypewriterCore floatingDamageNumber;
+    public TypewriterCore floatingHealingNumber;
     public TypewriterCore coinGainNumber;
+
+    public Vector2 healingNumberInitialPos;
 
     [Header("Cosmetic Dice")]
     public GameObject moveDieCosmeticPrefab;
@@ -117,6 +121,12 @@ public class EntityPiece : MonoBehaviour
 
     public GameStateEventChannelSO _gameStateEvent;
 
+    private void Awake()
+    {
+        meleeAura.Stop();
+        healingNumberInitialPos = floatingHealingNumber.transform.position;
+    }
+
     public void Initialize(PlayerState ps, GameplayTest gt)
     {
         _gameplayTest = gt;
@@ -143,11 +153,18 @@ public class EntityPiece : MonoBehaviour
         //if(gameState.NewState.CurrPlayerId != id) return;
         if (isEnemy) return; // temp
         if (!gameState.DidChangePhases()) return;
+        var prevPlayer = gameState.PrevState.Players[id].EntityData;
+        var newPlayer = gameState.NewState.Players[id].EntityData;
 
         if (gameState.NewState.GamePhase is GameplayTest.GamePhase.StartTurn)
         {
             //Debug.Log($"SetEntityVisualPostCombat | ID: {id} | Object = {this.gameObject.name} ");
-            SetEntityVisualPostCombat(gameState.NewState.Players[id].EntityData);
+            SetEntityVisualPostCombat(newPlayer);
+        }
+
+        if(gameState.PrevState.GamePhase is GameplayTest.GamePhase.EndTurn)
+        {
+            MoveEntityToNode(newPlayer);
         }
 
         if (gameState.NewState.Players[id].EntityData.Statuses.Contains(Status.Fighting))
@@ -199,6 +216,230 @@ public class EntityPiece : MonoBehaviour
                 playerSprite.flipX = false;
             }
         }
+    }
+    #region Animation Region
+    private void AnimateEntityFromGameState(FrameGameState gameState)
+    {
+        if (!gameState.DidChangePhases()) return;
+
+        var prevPlayer = gameState.PrevState.Players[id].EntityData;
+        var newPlayer = gameState.NewState.Players[id].EntityData;
+
+        if (gameState.NewState.CurrPlayerId == id)
+        {
+            // Current Player-specific Animation
+            if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.ItemSelection)
+            {
+                SetAnimatorSpeed(gameState.NewState.Players[id].EntityData.CurrentStatsModifier);
+            }
+
+            if (gameState.NewState.GamePhase is GameplayTest.GamePhase.InitialTurnMenu)
+            {
+                // reset to idle
+                if (newPlayer.Health != 0) _overworldAnimator.SetBool("IsDead", false);
+                _overworldAnimator.SetTrigger("ToIdle");
+                _overworldAnimator.SetBool("Dice Rolling", false);
+                _overworldAnimator.SetBool("Dice Thrown", false);
+                _overworldAnimator.SetBool("Moving", false);
+            }
+
+            if (gameState.NewState.GamePhase is GameplayTest.GamePhase.RollDice)
+            {
+                _overworldAnimator.SetBool("Dice Rolling", true);
+            }
+
+            if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.RollDice &&
+                gameState.NewState.GamePhase is GameplayTest.GamePhase.PickDirection)
+            {
+                // Player rolled for move
+                AnimateDiceIsThrown(gameState.NewState.MoveDieRoll);
+            }
+        }
+        else
+        {
+            // Non-Current
+        }
+
+        if (gameState.NewState.GamePhase is GameplayTest.GamePhase.StartTurn)
+        {
+            //ShowBuffAura(gameState.NewState.Players[id].EntityData.CurrentStatsModifier);
+            //SetAnimatorSpeed(gameState.NewState.Players[id].EntityData.CurrentStatsModifier);
+            //if(prevPlayer.Health != 0) _overworldAnimator.SetBool("IsDead", false);
+            _overworldAnimator.SetTrigger("ToIdle");
+            _overworldAnimator.SetBool("Dice Rolling", false);
+            _overworldAnimator.SetBool("Dice Thrown", false);
+            _overworldAnimator.SetBool("Moving", false);
+        }
+        // Generic
+        if (prevPlayer.Money < newPlayer.Money)
+        {
+            AnimateCheer();
+        }
+        if (gameState.PrevState.Players[id].EntityData.Health > gameState.NewState.Players[id].EntityData.Health 
+            && newPlayer.Health <= 0)
+        {
+            // Death animation
+            Debug.Log($"Player {id} - dead");
+            AnimatePlayerDeath();
+        }
+        // prevent changes right as the cutscene plays
+        if (gameState.NewState.GamePhase is GameplayTest.GamePhase.IncidentHappening) return;
+        if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.IncidentHappening) 
+        {
+            SetAnimatorSpeed(gameState.NewState.Players[id].EntityData.CurrentStatsModifier);
+        }
+
+        if (prevPlayer.Health < newPlayer.Health)
+        {
+            var healthDiff = prevPlayer.Health - newPlayer.Health;
+            AnimateHealingOnPlayer(healthDiff);
+
+        }
+
+        //if (gameState.PrevState.Players[id].EntityData.Health > gameState.NewState.Players[id].EntityData.Health 
+        //    && newPlayer.Health <= 0)
+        //{
+        //    // Death animation
+        //    Debug.Log($"Player {id} - dead");
+        //    AnimatePlayerDeath();
+        //}
+    }
+
+    private void AnimatePlayerDeath()
+    {
+        _overworldAnimator.SetBool("IsDead", true);
+        _overworldAnimator.SetTrigger("ToDeath");
+        //throw new NotImplementedException();
+    }
+
+    private void SetAnimatorSpeed(EntityStatsModifiers csm)
+    {
+        _overworldAnimator.speed = 1;
+
+        if (csm.movementMultModifier > 1.25f)
+        {
+            _overworldAnimator.speed += csm.movementMultModifier * 0.75f;
+        }
+
+        if (csm.movementFlatModifier > 0)
+        {
+            _overworldAnimator.speed += csm.movementFlatModifier * 0.125f;
+        }
+        //else meleeAura.Stop();
+        //if(csm.)
+        //throw new NotImplementedException();
+    }
+
+    private void ShowBuffAura(EntityStatsModifiers csm)
+    {
+        if (csm.dieModifiers[0].finalResultAtkFlatModifier > 0 ||
+            csm.dieModifiers[0].finalResultAtkMultModifier > 1)
+        {
+            Debug.Log("Feel my aura STR BUFF");
+            meleeAura.Play();
+        }
+        else meleeAura.Stop();
+        //if(csm.)
+        //throw new NotImplementedException();
+    }
+
+    private void AnimateDiceIsThrown(int roll)
+    {
+        _overworldAnimator.SetBool("Dice Thrown", true);
+        // Get current animation 
+        var state = _overworldAnimator.GetCurrentAnimatorStateInfo(0);
+
+        // Send in the duration of the dice throw animation to eventually reset to idle animation
+        StartCoroutine(AnimateToBoingAnimAfter(state.length)); // placeholder, change later
+    }
+
+    private IEnumerator AnimateToBoingAnimAfter(float duration)
+    {
+        yield return new WaitForSeconds(duration);
+
+        ResetToAnim("ToBoing");
+    }
+    private void ResetToAnim(string trigger)
+    {
+        _overworldAnimator.SetTrigger(trigger);
+        _overworldAnimator.SetBool("Dice Rolling", false);
+        _overworldAnimator.SetBool("Dice Thrown", false);
+        _overworldAnimator.SetBool("Moving", true);
+    }
+
+    private void AnimateExtendCheer()
+    {
+        _overworldAnimator.SetBool("Dice Rolling", false);
+        _overworldAnimator.SetTrigger("ToCheer");
+        _overworldAnimator.SetBool("Extend Cheer", false);
+    }
+    private void AnimateCheer()
+    {
+        _overworldAnimator.SetBool("Dice Rolling", false);
+        _overworldAnimator.SetTrigger("ToCheer");
+        _overworldAnimator.SetBool("Extend Cheer", true);
+    }
+
+    private void AnimateDamageTakenOnPlayer(int damageTaken)
+    {
+        _overworldAnimator.SetTrigger("TakeDamage");
+
+        hitParticle.Play();
+        StartCoroutine(ShowDamageNumber(damageTaken));
+    }
+    private void AnimateHealingOnPlayer(int healthDiff)
+    {
+        //hitParticle.Play();
+        StartCoroutine(ShowHealingNumber(healthDiff));
+    }
+    #endregion Animation Region
+    private IEnumerator ShowDamageNumber(int damageTaken)
+    {
+        damageTaken *= -1;
+        var damageLocalScale = floatingDamageNumber.GetComponent<RectTransform>().localScale;
+        damageLocalScale = Vector3.zero;
+
+        LMotion.Create(damageLocalScale, Vector3.one, 0.2f)
+            .WithEase(Ease.OutBack)
+            .Bind(x => damageLocalScale = x);
+
+        floatingDamageNumber.ShowText($"{damageTaken}!");
+
+        yield return new WaitForSeconds(.5f);
+
+        LMotion.Create(damageLocalScale, Vector3.zero, 0.5f)
+            .WithEase(Ease.OutQuad)
+            .Bind(x => damageLocalScale = x);
+
+        floatingDamageNumber.StartDisappearingText();
+        yield return null;
+    }
+    private IEnumerator ShowHealingNumber(int healingValue)
+    {
+        healingValue *= -1;
+        var healingLocalScale = floatingHealingNumber.GetComponent<RectTransform>().localScale;
+        var healingTransform = floatingHealingNumber.GetComponent<RectTransform>();
+
+        healingLocalScale = Vector3.zero;
+
+        LMotion.Create(healingLocalScale, Vector3.one, 0.5f)
+            .WithEase(Ease.OutBack)
+            .Bind(x => healingLocalScale = x);
+
+        LMotion.Create(healingNumberInitialPos - new Vector2(0, 20), healingNumberInitialPos + new Vector2(0, 15), 1f)
+            .WithEase(Ease.OutBack)
+            .BindToAnchoredPosition(healingTransform);
+
+        floatingHealingNumber.ShowText($"+{healingValue}!");
+
+        yield return new WaitForSeconds(.75f);
+
+        LMotion.Create(healingLocalScale, Vector3.zero, 0.5f)
+            .WithEase(Ease.OutQuad)
+            .Bind(x => healingLocalScale = x);
+
+        floatingHealingNumber.StartDisappearingText();
+        yield return null;
     }
 
     private void SetEntityVisualPostCombat(EntityData ed)
@@ -262,11 +503,13 @@ public class EntityPiece : MonoBehaviour
     private void OnEnable()
     {
         _gameStateEvent.OnEventRaised += DisplayEntityFromGameState;
+        _gameStateEvent.OnEventRaised += AnimateEntityFromGameState;
     }
 
     private void OnDisable()
     {
         _gameStateEvent.OnEventRaised -= DisplayEntityFromGameState;
+        _gameStateEvent.OnEventRaised -= AnimateEntityFromGameState;
     }
 
     public EntityStatsModifiers currentStatsModifier;

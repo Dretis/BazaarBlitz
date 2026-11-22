@@ -1136,11 +1136,15 @@ public partial class GameplayTest : MonoBehaviour
                 if (cmd is UILevelUpStoreCommand lvlUpStoreCommand)
                 {
                     newState.SelectedBoardNodeId = lvlUpStoreCommand.StoreId;
-
+                    newState.Players[newState.CurrPlayerId].EntityData.Money -= 150;
                     // expect the store node's Upgrade cutscene to play
                     newState.LastGamePhase = newState.GamePhase;
                     newState.ExpectedPhase = GamePhase.EndTurn;
                     newState.GamePhase = GamePhase.IncidentHappening;
+                }
+                if (cmd is UICancelCommand)
+                {
+                    newState.GamePhase = GamePhase.EndTurn;
                 }
 
                 break;
@@ -1921,7 +1925,7 @@ public partial class GameplayTest : MonoBehaviour
 
     public void SetupNextPlayer(GameState prevState, ref GameState newState)
     {
-        var p1 = newState.CurrentPlayer().EntityData;
+        ref var p1 = ref newState.CurrentPlayer().EntityData;
         ref var n = ref newState.BoardNodes[p1.OccupiedNodeId];
         // previous player is put on the spot they landed at
         //currentPlayer.occupiedNode.playersOccupied.Add(currentPlayer); // update to have that player in that node now
@@ -1931,8 +1935,12 @@ public partial class GameplayTest : MonoBehaviour
         //p.InitialNode = p.OccupiedNode;
 
         //n.occupiedEntities.Add(newState.CurrPlayerId);
-        p1.InitialNodeId = p1.OccupiedNodeId;
-
+        //else p1.InitialNodeId = p1.OccupiedNodeId;
+        if (p1.Health <= 0)
+        {
+            p1.OccupiedNodeId = _respawnNodeId;
+            p1.PreviousNodeId = -1;
+        }
         //_inputControllers[currentPlayer.id].SwitchActionMapRewrite(_currentGameState.GamePhase);
         _inputControllers[newState.CurrPlayerId].SwitchActionMapRewrite(_currentGameState.GamePhase);
 

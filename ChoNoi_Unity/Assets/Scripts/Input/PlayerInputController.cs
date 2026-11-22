@@ -37,8 +37,8 @@ public class PlayerInputController : MonoBehaviour
     [SerializeField] private InputActionMap currActionMap;
 
     [Header("Broadcast on Event Channels")]
-    public VoidEventChannelSO m_EnableFreeview; // also listening
-    public VoidEventChannelSO m_DisableFreeview;
+    //public VoidEventChannelSO m_EnableFreeview; // also listening
+    //public VoidEventChannelSO m_DisableFreeview;
     public Vector2EventChannelSO m_TryExamineTile;
     public Vector2EventChannelSO m_FreeviewReticleMove;
 
@@ -139,8 +139,8 @@ public class PlayerInputController : MonoBehaviour
 
     private void OnEnable()
     {
-        m_EnableFreeview.OnEventRaised += FreeviewEnabled;
-        m_DisableFreeview.OnEventRaised += FreeviewDisabled;
+        //m_EnableFreeview.OnEventRaised += FreeviewEnabled;
+        //m_DisableFreeview.OnEventRaised += FreeviewDisabled;
 
         //m_NextPlayerTurn.OnEventRaised += SetCurrentPlayer;
 
@@ -187,8 +187,8 @@ public class PlayerInputController : MonoBehaviour
 
     private void OnDisable()
     {
-        m_EnableFreeview.OnEventRaised -= FreeviewEnabled;
-        m_DisableFreeview.OnEventRaised -= FreeviewDisabled;
+        //m_EnableFreeview.OnEventRaised -= FreeviewEnabled;
+        //m_DisableFreeview.OnEventRaised -= FreeviewDisabled;
 
         //m_NextPlayerTurn.OnEventRaised -= SetCurrentPlayer;
 
@@ -934,23 +934,6 @@ public class PlayerInputController : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
         gamepad.SetMotorSpeeds(0, 0);
-    }
-
-    private void FreeviewEnabled()
-    {
-        if (!playerInput.inputIsActive) return;
-        //freeviewReticle.SetActive(true);
-        //freeviewReticle.transform.position = currentPlayer.transform.position + new Vector3(0, 0.5f,0);
-        SwitchActionMap(GamePhase.Freeview);
-    }
-
-    private void FreeviewDisabled()
-    {
-        if (!playerInput.inputIsActive) return;
-        //freeviewReticle.SetActive(false);
-
-        Debug.Log($"Freeview Disabled | previous phase = {previousGamePhase}");
-        SwitchActionMap(previousGamePhase); // Should be whatever the one it was before
     }
 
     #region Store-based Functions
