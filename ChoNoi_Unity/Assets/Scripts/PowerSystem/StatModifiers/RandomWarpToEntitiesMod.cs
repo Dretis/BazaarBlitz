@@ -4,7 +4,12 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "StatMods/RandomWarpToEntitiesWarpMod")]
 public class RandomWarpToEntitiesMod : StatModifierChangerSO
 {
-
+    /// <summary>
+    /// DOES NOT WORK. DO NOT USE!!
+    /// </summary>
+    /// <param name="currentStats"></param>
+    /// <param name="currentTurn"></param>
+    /// <returns></returns>
     public override EntityStatsModifiers ApplyStatModChanges(EntityStatsModifiers currentStats, int currentTurn)
     {
         List<GameObject> playerGameObjects = new List<GameObject>(GameObject.FindGameObjectsWithTag("Player"));
@@ -16,8 +21,8 @@ public class RandomWarpToEntitiesMod : StatModifierChangerSO
             if (player != GameplayTest.instance.currentPlayer)
                 players.Add(player);
         }
-        
-        currentStats.warpDestination = players[Random.Range(0, players.Count)].occupiedNode;
+
+        currentStats.warpDestinationId = 9;//players[Random.Range(0, players.Count)].occupiedNode;
 
         return currentStats;
     }

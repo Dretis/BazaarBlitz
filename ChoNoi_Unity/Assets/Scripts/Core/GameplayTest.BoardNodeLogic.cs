@@ -1,4 +1,5 @@
 using Core;
+using FishNet.Object;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -7,7 +8,7 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 // BOARD NODE LOGIC - ONLY
-public partial class GameplayTest : MonoBehaviour
+public partial class GameplayTest : NetworkBehaviour
 {
     private void HandlePickDirection(GameState prevState, ref GameState newState, Vector2 direction)
     {
@@ -41,7 +42,7 @@ public partial class GameplayTest : MonoBehaviour
             if (!wantedNode.IsOneWay)
                 newState.WantedNodeId = newState.BoardNodes[p.OccupiedNodeId].EastNode.Id;
 
-            newState.CurrentPlayerObj.playerSprite.flipX = true; // put this in the new EntityVisual
+            //newState.CurrentPlayerObj.playerSprite.flipX = true; // put this in the new EntityVisual
         }
         else if (angle <= -45 && angle >= -135)
         {
@@ -61,7 +62,7 @@ public partial class GameplayTest : MonoBehaviour
             if(!wantedNode.IsOneWay)
                 newState.WantedNodeId = newState.BoardNodes[p.OccupiedNodeId].WestNode.Id;
 
-            newState.CurrentPlayerObj.playerSprite.flipX = false; // put this in the new EntityVisual
+            //newState.CurrentPlayerObj.playerSprite.flipX = false; // put this in the new EntityVisual
         }
 
         //Debug.Log($"MOVING | {direction} | Angle: {angle}\' | Going from ({p.OccupiedNodeId}) to ({newState.WantedNodeId})");

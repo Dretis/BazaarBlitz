@@ -1,4 +1,7 @@
+using FishNet.CodeGenerating;
 using FishNet.Demo.AdditiveScenes;
+using FishNet.Object.Synchronizing;
+using FishNet.Object.Synchronizing.Internal;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -13,6 +16,7 @@ namespace Core
     /// For things like players you can just keep the index and do a lookup locally
     /// Or make players networkobjects idk either could work
     /// </summary>
+    [UseGlobalCustomSerializer]
     [System.Serializable]
     public struct GameState
     {
@@ -33,7 +37,7 @@ namespace Core
         public BoardNodeData[] BoardNodes; // all nodes on the current board
         //public List<PlayerState> NextPlayers; // Tracks remaining players that havent gotten a turn
 
-        public EntityPiece CurrentPlayerObj; // will have to remove this later
+        //public EntityPiece CurrentPlayerObj; // will have to remove this later
         //public PlayerState CurrentPlayer;
         [Header("Current Turn Logic Variables")]
         public int CurrPlayerId;
@@ -532,7 +536,8 @@ namespace Core
     [System.Serializable]
     public struct CosmeticData
     {
-        public RuntimeAnimatorController CombatAnimatorController;
+        //public RuntimeAnimatorController CombatAnimatorController; // turn to int
+        public int CombatAnimatorControllerId; // turn to int
         public List<Action> AttackActions;
         public List<Action> DefendActions;
 
@@ -541,7 +546,7 @@ namespace Core
 
         public CosmeticData(CosmeticData cd)
         {
-            CombatAnimatorController = cd.CombatAnimatorController;
+            CombatAnimatorControllerId = cd.CombatAnimatorControllerId;
             AttackActions = new List<Action>(cd.AttackActions);
             DefendActions = new List<Action>(cd.DefendActions);
 
@@ -551,7 +556,7 @@ namespace Core
 
         public CosmeticData(PlayerCosmeticManager pcm)
         {
-            CombatAnimatorController = pcm.CombatAnimatorController;
+            CombatAnimatorControllerId = pcm.CombatAnimatorControllerId;
             AttackActions = new List<Action>(pcm.AttackActions);
             DefendActions = new List<Action>(pcm.DefendActions);
 
@@ -1001,7 +1006,7 @@ namespace Core
             //m_UpdatePlayerScore.RaiseEvent(p.id);
 
             // Warp player to specified destination.
-            if (CurrentStatsModifier.warpDestination != null)
+            if (CurrentStatsModifier.warpDestinationId != -1)
             {
                 //WarpToMapNode(p, p.currentStatsModifier.warpDestination);
                 //expectedPhase = GamePhase.InitialTurnMenu;
@@ -1082,5 +1087,15 @@ namespace Core
         Player,
         CPU,
         Enemy
+    }
+}
+
+namespace Core
+{
+    public class GameStateSync : SyncBase, ICustomSync
+    {
+
+
+        public object GetSerializedType() => typeof(GameState);
     }
 }

@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdd1368eedb123d4db8a885acb84d3a9, type: 3}
+  m_Name: 5_Banh Mi Sandwich
+  m_EditorClassIdentifier: 
+  Id: 5
+  itemName: "B\xE1nh Mi Sandwich"
+  duration: 1
+  isPermanent: 0
+  showAsEffect: 0
+  canStack: 0
+  usableInCombat: 0
+  clearAfterCombat: 0
+  type: 2
+  category: 3
+  itemSprite: {fileID: 21300000, guid: eec38ff5a366f7e4d9ee6a45326b153c, type: 3}
+  effectDescription: Warp to a selected tile on the board. Unusable in combat.
+  flavorText: '"A street staple filled of deliciousness. Close your eyes and be whisked
+    away to a new world of flavor!"'
+  l_itemName:
+    m_TableReference:
+      m_TableCollectionName: GUID:865869e127e5c0e41827bd9ad9d40b55
+    m_TableEntryReference:
+      m_KeyId: 9426202152960
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  l_effect:
+    m_TableReference:
+      m_TableCollectionName: GUID:865869e127e5c0e41827bd9ad9d40b55
+    m_TableEntryReference:
+      m_KeyId: 9486029705216
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  l_flavor:
+    m_TableReference:
+      m_TableCollectionName: GUID:865869e127e5c0e41827bd9ad9d40b55
+    m_TableEntryReference:
+      m_KeyId: 9512294436864
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  basePrice: 900
+  modifiers:
+  - {fileID: 11400000, guid: 8733d9092bb8268408cbd9ac51573db5, type: 2}
+  references:
+    version: 2
+    RefIds: []

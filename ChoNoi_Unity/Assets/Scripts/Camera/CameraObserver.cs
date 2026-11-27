@@ -180,7 +180,7 @@ public class CameraObserver : MonoBehaviour
     {
         Debug.Log("focus on reticle");
         freeviewReticle.SetActive(true);
-        freeviewReticle.transform.position = newState.CurrentPlayerObj.transform.position + new Vector3(0, 0.25f, 0);
+        //freeviewReticle.transform.position = newState.CurrentPlayerObj.transform.position + new Vector3(0, 0.25f, 0);
         //freeviewReticle.transform.position = GameplayTest.instance.currentPlayer.transform.position + new Vector3(0, 0.25f, 0);
 
         freeviewCam.enabled = true;
@@ -206,7 +206,7 @@ public class CameraObserver : MonoBehaviour
         //Debug.Log("Back to player focus");
         freeviewCam.enabled = false;
         freeviewReticle.SetActive(false);
-        vcam.Follow = newState.CurrentPlayerObj.transform;
+        //vcam.Follow = newState.CurrentPlayerObj.transform;
     }
 
     void OnFreeviewReticleMove(Vector2 moveInput)
@@ -361,7 +361,7 @@ public class CameraObserver : MonoBehaviour
 
             if (gameState.NewState.GamePhase is GameplayTest.GamePhase.RollDice)
             {
-                zoomedInCam.Follow = gameState.NewState.CurrentPlayerObj.transform;
+                //zoomedInCam.Follow = gameState.NewState.CurrentPlayerObj.transform;
                 zoomedInCam.enabled = true;
             }
 

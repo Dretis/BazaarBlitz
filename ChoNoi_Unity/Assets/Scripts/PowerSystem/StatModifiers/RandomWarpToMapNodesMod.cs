@@ -4,13 +4,14 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "StatMods/RandWarpToMapNodesMod")]
 public class RandomWarpToMapNodesMod : StatModifierChangerSO
 {
-    public List<MapNode> nodes;
+    public List<int> nodeIds;
 
     public override EntityStatsModifiers ApplyStatModChanges(EntityStatsModifiers currentStats, int currentTurn)
     {
+        // DOES NOT WORK 
         // Try this for now, might change to be more efficient later.
-        List<MapNode> nodes = new List<MapNode>(GameObject.FindObjectsOfType<MapNode>());
-        currentStats.warpDestination = nodes[Random.Range(0, nodes.Count)];
+        List<int> nodeIds = new List<int>();
+        currentStats.warpDestinationId = nodeIds[Random.Range(0, nodeIds.Count)];
 
         return currentStats;
     }

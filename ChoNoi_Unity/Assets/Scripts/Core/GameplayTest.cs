@@ -4,6 +4,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Core;
 using Core.Events;
+using FishNet.CodeGenerating;
+
+//using FishNet.CodeGenerating;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using TMPro;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -13,7 +18,7 @@ using Random = System.Random;
 /// <summary>
 /// Basically the whole ass game
 /// </summary>
-public partial class GameplayTest : MonoBehaviour
+public partial class GameplayTest : NetworkBehaviour
 {
     //[SerializeField] private MapNode _respawnNode;
     [SerializeField] private int _respawnNodeId = 1;
@@ -275,6 +280,7 @@ public partial class GameplayTest : MonoBehaviour
 
     public PlayerEventChannelSO m_FighterSelected;
 
+    [Server]
     private void SetSeed()
     {
         if (seed == -1)
@@ -396,7 +402,22 @@ public partial class GameplayTest : MonoBehaviour
         //m_TryAugmentDieFaceValue.OnEventRaised -= OnTryAugmentDieFaceValue;
     }
 
-    // Start is called before the first frame update
+    //[ServerRpc] private void SetGameRuleset(GameplayRules gameplayRules) => _currentGameState.Value.GameRuleset = gameplayRules;
+
+    public override void OnStartServer()
+    {
+        // This is run when the server initializes the object.
+        base.OnStartServer();
+        Debug.Log(" GameplayTest | OnStartServer");
+        SetupGame();
+
+        foreach (var inputController in _inputControllers)
+        {
+            inputController.SetCurrentPlayer(_currentGameState.Value.CurrPlayerId);
+        }
+    }
+
+    [Server]
     private void SetupGame()
     {
         SetSeed();
@@ -407,12 +428,13 @@ public partial class GameplayTest : MonoBehaviour
         sceneManager = GameObject.FindGameObjectWithTag("SceneManager").GetComponent<SceneGameManager>();
         //playerUnits.AddRange(FindObjectsOfType<EntityPiece>());
         //nextPlayers = playerUnits;
+        var gs = _currentGameState.Value;
 
         if (PlayerConfigurationManager.instance != null)
         {
             Debug.Log("[ :) ] Started game from PrepScene (Correct)");
             //currentRuleset = PlayerConfigurationManager.instance.ruleset;
-            currentRuleset = _currentGameState.GameRuleset = PlayerConfigurationManager.instance.ruleset;
+            currentRuleset = gs.GameRuleset = PlayerConfigurationManager.instance.ruleset;
             //playerUnits.Count = 2;
         }
         else
@@ -420,11 +442,12 @@ public partial class GameplayTest : MonoBehaviour
             Debug.Log("[ :( ] Started game from UnityEditor (Wrong in the real game)");
             _isPlayerConfigurationManagerMissing = true;
             //currentRuleset.numberOfPlayers = playerUnits.Count;
-            currentRuleset = _currentGameState.GameRuleset;
+            currentRuleset = gs.GameRuleset;
         }
 
         // Info Setup
-        _entityInfoDatabase.InitalizeDatabase();
+        _entityInfoDatabase.InitializeDatabase();
+        //ItemStatsDatabase.Initialize();
         //temp
         //foreach(var enemyEncounterInfo in _currentGameState.GameRuleset.EnemyPools[0].EnemyEncounterInfos)
         //{
@@ -433,15 +456,14 @@ public partial class GameplayTest : MonoBehaviour
         //    enemy.DefaultEntityState.EnemyData.SpawnWeight = enemyEncounterInfo.EncounterWeight;
         //    _currentGameState.Enemies.Add(enemy.DefaultEntityState);
         //}
-
-        var initialEnemyPool = _currentGameState.GameRuleset.EnemyPools[0];
-        _currentGameState.Enemies = new PlayerState[initialEnemyPool.EnemyEncounterInfos.Length];
-        for(int i = 0; i < initialEnemyPool.EnemyEncounterInfos.Length; i++)
+        var initialEnemyPool = gs.GameRuleset.EnemyPools[0];
+        gs.Enemies = new PlayerState[initialEnemyPool.EnemyEncounterInfos.Length];
+        for (int i = 0; i < initialEnemyPool.EnemyEncounterInfos.Length; i++)
         {
             var enemy = _entityInfoDatabase.GetEntityInfo(initialEnemyPool.EnemyEncounterInfos[i].EnemyId);
             enemy.DefaultEntityState.EnemyData.SpawnWeight = initialEnemyPool.EnemyEncounterInfos[i].EncounterWeight;
 
-            _currentGameState.Enemies[i] = new PlayerState(enemy.DefaultEntityState);
+            gs.Enemies[i] = new PlayerState(enemy.DefaultEntityState);
         }
 
 
@@ -454,24 +476,24 @@ public partial class GameplayTest : MonoBehaviour
         {
             boardNodes[i] = BoardNodeManager.NodeDictionary[i].BoardNodeData;
         }
-        _currentGameState.BoardNodes = boardNodes;
+        gs.BoardNodes = boardNodes;
 
-        Debug.Log($"Number of Players in this Game: {_currentGameState.GameRuleset.NumberOfPlayers}");
+        Debug.Log($"Number of Players in this Game: {gs.GameRuleset.NumberOfPlayers}");
         //topLeftText.text = $"Collect <color=yellow><sprite=\"Coin Icon\" index=0>{currentRuleset.pointGoal}</color> and return\r\nto the EXCHANGE space to win!";
 
-        _inputControllers = new PlayerInputController[_currentGameState.GameRuleset.NumberOfPlayers];
+        _inputControllers = new PlayerInputController[gs.GameRuleset.NumberOfPlayers];
 
         //_currentGameState.Players = new List<PlayerState>(currentRuleset.numberOfPlayers);
-        _currentGameState.Players = new PlayerState[_currentGameState.GameRuleset.NumberOfPlayers];
+        gs.Players = new PlayerState[gs.GameRuleset.NumberOfPlayers];
         //_currentGameState.NextPlayers = new List<PlayerState>();
 
-        for (int i = 0; i < _currentGameState.GameRuleset.NumberOfPlayers; i++)
+        for (int i = 0; i < gs.GameRuleset.NumberOfPlayers; i++)
         {
             if (_isPlayerConfigurationManagerMissing)
             {
-                _currentGameState.Players[i] = new PlayerState(i, debugCosmeticManagers[i]);
-                _currentGameState.Players[i].EntityData.OccupiedNodeId = _respawnNodeId;
-                _currentGameState.Players[i].EntityData.InitialNodeId = _respawnNodeId;
+                gs.Players[i] = new PlayerState(i, debugCosmeticManagers[i]);
+                gs.Players[i].EntityData.OccupiedNodeId = _respawnNodeId;
+                gs.Players[i].EntityData.InitialNodeId = _respawnNodeId;
 
                 //_currentGameState.Players[i].EntityData.OccupiedNode = _respawnNode;
                 //_currentGameState.Players[i].EntityData.InitialNode = _currentGameState.Players[i].EntityData.OccupiedNode;
@@ -483,16 +505,16 @@ public partial class GameplayTest : MonoBehaviour
                 //_currentGameState.Players[i] = new PlayerState(i);
                 var pcm = PlayerConfigurationManager.instance.GetPlayerCosmeticManager(i);
 
-                _currentGameState.Players[i] = new PlayerState(i, pcm);
-                _currentGameState.Players[i].EntityData.OccupiedNodeId = _respawnNodeId;
-                _currentGameState.Players[i].EntityData.InitialNodeId = _respawnNodeId;
+                gs.Players[i] = new PlayerState(i, pcm);
+                gs.Players[i].EntityData.OccupiedNodeId = _respawnNodeId;
+                gs.Players[i].EntityData.InitialNodeId = _respawnNodeId;
 
                 //_currentGameState.Players[i].EntityData.OccupiedNode = _respawnNode;
                 //_currentGameState.Players[i].EntityData.InitialNode = _currentGameState.Players[i].EntityData.OccupiedNode;
                 //_currentGameState.Players[i].EntityData.TraveledNodes.Add(_currentGameState.Players[i].EntityData.OccupiedNode);
             }
 
-            playerUnits[i].Initialize(_currentGameState.Players[i], this); // EntityPiece
+            playerUnits[i].Initialize(gs.Players[i], this); // EntityPiece
             //_currentGameState.NextPlayers.Add(_currentGameState.Players[i]);
 
             //Debug.Log($"ps.EntityData.OccupiedNode = {_currentGameState.Players[i].EntityData.OccupiedNode}");
@@ -505,16 +527,16 @@ public partial class GameplayTest : MonoBehaviour
             //if (inputController.TryGetComponent<PlayerInputController>(out PlayerInputController pic))
             if (playerObject.TryGetComponent<PlayerDevice>(out PlayerDevice pd))
             {
-                pd.Initialize(_currentGameState.Players[i], this);
+                pd.Initialize(gs.Players[i], this);
                 //pic.AssignPlayerToController(player, this);
                 _inputControllers[i] = pd.playerInputController;
 
                 //TEMP
-                DontDestroyOnLoad(playerObject);
+                //DontDestroyOnLoad(playerObject);
             }
         }
 
-        for (int i = 4; i > _currentGameState.GameRuleset.NumberOfPlayers; i--)
+        for (int i = 4; i > gs.GameRuleset.NumberOfPlayers; i--)
         {
             // Change this Later
             Debug.Log($"playerUnits[^1] = {playerUnits[^1]}");
@@ -565,35 +587,37 @@ public partial class GameplayTest : MonoBehaviour
 
         currentPlayer = playerUnits[0]; // temp, remove
         //currentPlayerInitialNode = currentPlayer.occupiedNode; // remove
-        _currentGameState.CurrentPlayerObj = playerUnits[0];
-        _currentGameState.CurrentPlayerObj.transform.position -= new Vector3(0, 0, .05f);
+        //gs.CurrentPlayerObj = playerUnits[0];
+        //gs.CurrentPlayerObj.transform.position -= new Vector3(0, 0, .05f);
 
-        _currentGameState.CurrPlayerId = _currentGameState.Players[0].Id;
-        _currentGameState.CurrentPlayer().EntityData.InitialNodeId = _currentGameState.CurrentPlayer().EntityData.OccupiedNodeId;
+        gs.CurrPlayerId = gs.Players[0].Id;
+        gs.CurrentPlayer().EntityData.InitialNodeId = gs.CurrentPlayer().EntityData.OccupiedNodeId;
 
-        _currentGameState.Round = 1;
-        _currentGameState.UpdateAveragePlayerLevel();
-        _currentGameState.TraveledNodeIds.Add(_currentGameState.CurrentPlayer().EntityData.OccupiedNodeId);
+        gs.Round = 1;
+        gs.UpdateAveragePlayerLevel();
+        gs.TraveledNodeIds.Add(gs.CurrentPlayer().EntityData.OccupiedNodeId);
 
-        _uiScoreManager.Initialize(ref _currentGameState.Players, this);
+        _uiScoreManager.Initialize(ref gs.Players, this);
 
-        _currentGameState.GamePhase = GamePhase.GameStart; // finished game prep, lets go
+        gs.GamePhase = GamePhase.GameStart; // finished game prep, lets go
+        _currentGameState.Value = gs;
     }
-    void Awake()
-    {
-        SetupGame();
-    }
+    //void Awake()
+    //{
+    //    ItemStatsDatabase.Initialize();
+    //    CombatActionDatabase.Initialize();
+    //}
 
     private void Start()
     {
         m_GameStart.RaiseEvent();
 
-        m_NextPlayerTurn.RaiseEvent(currentPlayer);
+        //m_NextPlayerTurn.RaiseEvent(currentPlayer);
 
-        foreach (var inputController in _inputControllers)
-        {
-            inputController.SetCurrentPlayer(_currentGameState.CurrPlayerId);
-        }
+        //foreach (var inputController in _inputControllers)
+        //{
+        //    inputController.SetCurrentPlayer(_currentGameState.Value.CurrPlayerId);
+        //}
         //currentPlayerInitialNode = currentPlayer.occupiedNode;
 
         //m_NextTurnRound.RaiseEvent(turnRound);
@@ -606,20 +630,20 @@ public partial class GameplayTest : MonoBehaviour
         if (_debugTextOn)
         {
             debugPhaseText.text = $"{phase}";
-            debugPhaseText.text += $"\n{_currentGameState.GamePhase}";
-            debugPhaseText.text += $"\nLP: {_currentGameState.LastGamePhase}";
-            debugPhaseText.text += $"\nEP: {_currentGameState.ExpectedPhase}";
+            debugPhaseText.text += $"\n{_currentGameState.Value.GamePhase}";
+            debugPhaseText.text += $"\nLP: {_currentGameState.Value.LastGamePhase}";
+            debugPhaseText.text += $"\nEP: {_currentGameState.Value.ExpectedPhase}";
             // Combat shit
-            debugPhaseText.text += $"\n\n<color=orange>CI: {_currentGameState.CurrentCombatInstance.CombatPhase}";
-            if (_currentGameState.CurrentCombatInstance.CombatPhase != CombatPhase.None)
+            debugPhaseText.text += $"\n\n<color=orange>CI: {_currentGameState.Value.CurrentCombatInstance.CombatPhase}";
+            if (_currentGameState.Value.CurrentCombatInstance.CombatPhase != CombatPhase.None)
             {
-                foreach (var team in _currentGameState.CurrentCombatInstance.Teams)
+                foreach (var team in _currentGameState.Value.CurrentCombatInstance.Teams)
                 {
                     debugPhaseText.text += $"\n\n<u>[{team.FighterSide} | {team.ActionPhase}]</u>";
                     foreach (var fighter in team.Fighters)
                     {
                         //debugPhaseText.text += $"\n{fighter._name} | {fighter.FighterPhase} | {fighter.DieType}";
-                        var thing = _currentGameState.FindEntityById(fighter.EntityId);
+                        var thing = _currentGameState.Value.FindEntityById(fighter.EntityId);
                         debugPhaseText.text += $"\nID: {fighter.EntityId} | <color=#{thing.EntityData.MainColor.ToHexString()}>{fighter._name}</color>";
                         debugPhaseText.text += $"\nHP: {thing.EntityData.Health}/{thing.EntityData.MaxHealth}";
                         debugPhaseText.text += $"\nFP: {fighter.FighterPhase}";
@@ -660,12 +684,12 @@ public partial class GameplayTest : MonoBehaviour
     #if UNITY_EDITOR
         if (Input.GetKeyDown(KeyCode.LeftBracket))
         {
-            Debug.Log($"DEBUG | Gave {_currentGameState.CurrentPlayer().EntityData.EntityName} a {debugItem1.itemName}!");
+            Debug.Log($"DEBUG | Gave {_currentGameState.Value.CurrentPlayer().EntityData.EntityName} a {debugItem1.itemName}!");
             newState.CurrentPlayer().EntityData.Inventory.Add(debugItem1);
         }
         if (Input.GetKeyDown(KeyCode.RightBracket))
         {
-            Debug.Log($"DEBUG | Gave {_currentGameState.CurrentPlayer().EntityData.EntityName} a {debugItem2.itemName}!");
+            Debug.Log($"DEBUG | Gave {_currentGameState.Value.CurrentPlayer().EntityData.EntityName} a {debugItem2.itemName}!");
             newState.CurrentPlayer().EntityData.Inventory.Add(debugItem2);
         }
         if (Input.GetKeyDown(KeyCode.Minus))
@@ -746,10 +770,13 @@ public partial class GameplayTest : MonoBehaviour
     private PlayerInputController[] _inputControllers;
 
     [SerializeField]
-    private GameState _currentGameState = new()
-    {
-        GamePhase = GamePhase.None
-    };
+    [AllowMutableSyncType]
+    private SyncVar<GameState> _currentGameState = new SyncVar<GameState>(new SyncTypeSettings());
+    [SerializeField] private NetworkGameState _currentGameStateNet;
+    //private SyncVar<GameState> _currentGameState = new()
+    //{
+    //    GamePhase = GamePhase.None
+    //};
 
     private Queue<ICommand> _commandQueue = new();
     private Queue<ICutscene> _cutsceneQueue = new();
@@ -770,6 +797,7 @@ public partial class GameplayTest : MonoBehaviour
         return _inputControllers[id];
     }
 
+    [Server]
     private void TickGame()
     {
         if (_currentCutscene != null &&
@@ -791,7 +819,7 @@ public partial class GameplayTest : MonoBehaviour
         //_currentGameState.CurrentPlayer = currentPlayer;
 
         // Have the new state just copy the previous state, but it gets modified by the 
-        GameState newState = _currentGameState;
+        GameState newState = _currentGameState.Value;
         GameState prevState = newState.Copy();
 
         // Process one command per frame to keep things simple
@@ -831,11 +859,11 @@ public partial class GameplayTest : MonoBehaviour
         // Input 2
         for(int i = 0; i < _inputControllers.Count(); i++)
         {
-            if (_currentGameState.GamePhase is GamePhase.CombatTime)
+            if (_currentGameState.Value.GamePhase is GamePhase.CombatTime)
             {
                 var playerIsCurrentlyFighting = false;
 
-                foreach (var team in _currentGameState.CurrentCombatInstance.Teams)
+                foreach (var team in _currentGameState.Value.CurrentCombatInstance.Teams)
                 {
                     for (int j = 0; j < team.Fighters.Length; j++)
                     {
@@ -873,7 +901,7 @@ public partial class GameplayTest : MonoBehaviour
                 */
             }
             else
-                _inputControllers[i].SwitchActionMapRewrite(_currentGameState.GamePhase);
+                _inputControllers[i].SwitchActionMapRewrite(_currentGameState.Value.GamePhase);
         }
 
         // Handle all the UI and presentation stuff here or in the below event
@@ -888,7 +916,7 @@ public partial class GameplayTest : MonoBehaviour
         _gameStateUpdatedEventChannel?.RaiseEvent(frameGameState);
 
         //Debug.Log($"FrameState | Prev Phase: {frameGameState.PrevState.GamePhase} | New Phase: {frameGameState.NewState.GamePhase}");
-        _currentGameState = newState;
+        _currentGameState.Value = newState;
 
         // SYNC OUT (connect rewritten system to the existing system so the rewrite demo works)
         //phase = _currentGameState.GamePhase;
@@ -1327,7 +1355,7 @@ public partial class GameplayTest : MonoBehaviour
         var n = newState.BoardNodes[p.OccupiedNodeId];
 
         if (n.Type is NodeType.OpenSpace
-            && p.StoreCount <= _currentGameState.GameRuleset.StoreLimit
+            && p.StoreCount <= _currentGameState.Value.GameRuleset.StoreLimit
             && !p.Statuses.Contains(Status.Fighting))
         {
             newState.LastGamePhase = prevState.GamePhase;
@@ -1690,7 +1718,7 @@ public partial class GameplayTest : MonoBehaviour
     private void BeginCombat(EntityData selectedEntity)
     {
         //_currentGameState.CurrentPlayer
-        var p = _currentGameState.CurrentPlayer();
+        var p = _currentGameState.Value.CurrentPlayer();
         if (!p.EntityData.Statuses.Contains(Status.Fighting))
             p.EntityData.Statuses.Add(Status.Fighting);
 
@@ -1865,7 +1893,7 @@ public partial class GameplayTest : MonoBehaviour
 
 
             playersActed++;
-            if (playersActed == _currentGameState.GameRuleset.NumberOfPlayers)
+            if (playersActed == _currentGameState.Value.GameRuleset.NumberOfPlayers)
             {
                 Debug.Log($"Round {newState.Round} over.");
                 //turnRound++;
@@ -1942,7 +1970,7 @@ public partial class GameplayTest : MonoBehaviour
             p1.PreviousNodeId = -1;
         }
         //_inputControllers[currentPlayer.id].SwitchActionMapRewrite(_currentGameState.GamePhase);
-        _inputControllers[newState.CurrPlayerId].SwitchActionMapRewrite(_currentGameState.GamePhase);
+        _inputControllers[newState.CurrPlayerId].SwitchActionMapRewrite(_currentGameState.Value.GamePhase);
 
         // Put current player back to normal pos
         //currentPlayer.transform.position += new Vector3(0, 0, .05f);
@@ -1957,14 +1985,14 @@ public partial class GameplayTest : MonoBehaviour
         newState.CurrPlayerId++;
         if (newState.CurrPlayerId >= newState.GameRuleset.NumberOfPlayers) newState.CurrPlayerId = 0;
 
-        newState.CurrentPlayerObj = playerUnits[newState.CurrPlayerId];
+        //newState.CurrentPlayerObj = playerUnits[newState.CurrPlayerId];
         var p2 = newState.CurrentPlayer().EntityData;
 
         // Done eating and chillin, get out of the estalbishment!
         if (p2.Statuses.Contains(Status.InsideVendor))
         {
             p2.Statuses.Remove(Status.InsideVendor);
-            newState.CurrentPlayerObj.playerSprite.enabled = true; // move this in EntityVisual
+            //newState.CurrentPlayerObj.playerSprite.enabled = true; // move this in EntityVisual
         }
 
         if (newState.GetAllEntitiesOccupyingNode(newState.CurrPlayerId).Count == 0 &&
@@ -1973,11 +2001,11 @@ public partial class GameplayTest : MonoBehaviour
             Debug.Log($"Wait {p2.EntityName} is actually goated wtf?");
             p2.Statuses.Remove(Status.FightingParty);
 
-            newState.CurrentPlayerObj.dustCloud.gameObject.SetActive(false); // move this in EntityVisual
+            //newState.CurrentPlayerObj.dustCloud.gameObject.SetActive(false); // move this in EntityVisual
         }
 
         // put next player's sprite in front of the others
-        newState.CurrentPlayerObj.transform.position -= new Vector3(0,0,.05f);
+        //newState.CurrentPlayerObj.transform.position -= new Vector3(0,0,.05f);
         newState.TraveledNodeIds.Add(p2.OccupiedNodeId);
 
         newState.CurrentPlayerDataStates = new EntityData[0];
@@ -2088,23 +2116,23 @@ public partial class GameplayTest : MonoBehaviour
         //m_UpdatePlayerScore.RaiseEvent(p.id);
 
         // Warp player to specified destination.
-        if (p.CurrentStatsModifier.warpDestination != null)
+        if (p.CurrentStatsModifier.warpDestinationId != -1)
         {
             //WarpToMapNode(p, p.currentStatsModifier.warpDestination);
             expectedPhase = GamePhase.InitialTurnMenu;
-            m_WarpByItem.RaiseEvent(p.CurrentStatsModifier.warpDestination);
+            //m_WarpByItem.RaiseEvent(p.CurrentStatsModifier.warpDestinationId);
         }
     }
 
     private void ApplyItemEffectsOnTargetSelection(EntityData entity)
     {
         // Warp player to specified destination.
-        if (entity.CurrentStatsModifier.warpDestination != null)
+        if (entity.CurrentStatsModifier.warpDestinationId != -1)
         {
             //WarpToMapNode(p, p.currentStatsModifier.warpDestination);
 
             expectedPhase = GamePhase.InitialTurnMenu; // change this to newstate
-            m_WarpByItem.RaiseEvent(entity.CurrentStatsModifier.warpDestination);
+            //m_WarpByItem.RaiseEvent(entity.CurrentStatsModifier.warpDestinationId);
         }
     }
 
@@ -2398,7 +2426,7 @@ public partial class GameplayTest : MonoBehaviour
     {
         // FOR NAM: USE THIS EVENT TO HIDE SELECT TILE/PLAYER UI
         m_ExitRaycastTargetSelection.RaiseEvent();
-        entity.CurrentStatsModifier.warpDestination = RaycastTiles.tileSelected;
+        //entity.CurrentStatsModifier.warpDestinationId = RaycastTiles.tileSelected; change to ID
         ApplyItemEffectsOnTargetSelection(entity);
 
         m_DisableFreeview.RaiseEvent();
@@ -2409,7 +2437,7 @@ public partial class GameplayTest : MonoBehaviour
     {
         // FOR NAM: USE THIS EVENT TO HIDE SELECT TILE/PLAYER UI
         m_ExitRaycastTargetSelection.RaiseEvent();
-        entity.CurrentStatsModifier.warpDestination = RaycastTiles.tileSelected;
+        //entity.CurrentStatsModifier.warpDestinationId = RaycastTiles.tileSelected; change to ID
         PlantItemOnSpaceSelection(entity, modifier);
 
         m_DisableFreeview.RaiseEvent();
@@ -2445,10 +2473,10 @@ public partial class GameplayTest : MonoBehaviour
     private void PlantItemOnSpaceSelection(EntityData entity, MapNode.Modifier modifier)
     {
         // Warp player to specified destination.
-        if (entity.CurrentStatsModifier.warpDestination != null)
+        if (entity.CurrentStatsModifier.warpDestinationId != -1)
         {
-            entity.CurrentStatsModifier.warpDestination.modifier = modifier;
-            entity.CurrentStatsModifier.warpDestination.modifierOwner = entity;
+            //entity.CurrentStatsModifier.warpDestinationId.modifier = modifier;
+            //entity.CurrentStatsModifier.warpDestinationId.modifierOwner = entity;
 
             if(selectedItemIndex != -1)
             {

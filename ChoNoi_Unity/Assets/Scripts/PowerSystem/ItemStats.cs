@@ -1,3 +1,4 @@
+using FishNet.CodeGenerating;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -5,6 +6,7 @@ using UnityEngine.Localization;
 [CreateAssetMenu(fileName = "New Item", menuName = "Scriptable Objects/ItemStats")]
 public class ItemStats : ScriptableObject, IStatModifierChanger
 {
+    public int Id;
     /*
     public enum PhaseTypes 
     { 
@@ -73,7 +75,7 @@ public class ItemStats : ScriptableObject, IStatModifierChanger
     //public ItemRarity rarity;
 
     [Header("Shop and Visual Information")]
-    public Sprite itemSprite;
+    [ExcludeSerialization] public Sprite itemSprite;
 
 
     [TextArea (2, 10)]
@@ -81,13 +83,13 @@ public class ItemStats : ScriptableObject, IStatModifierChanger
     [TextArea(2, 10)]
     public string flavorText;
 
-    public LocalizedString l_itemName;
+    public LocalizedString l_itemName; // may have to make a custom serializer for this
     public LocalizedString l_effect;
     public LocalizedString l_flavor;
 
     public int basePrice;
 
-    public List<StatModifierChangerSO> modifiers;
+    [ExcludeSerialization] public List<StatModifierChangerSO> modifiers; // temp
 
     public EntityStatsModifiers ApplyStatModChanges(EntityStatsModifiers currentStats, int currentTurn)
     {

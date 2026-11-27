@@ -12,6 +12,7 @@ public class PlayerCosmeticManager
 
     [Header("Combat Cosmetics")]
     public RuntimeAnimatorController CombatAnimatorController;
+    public int CombatAnimatorControllerId;
     public Action[] AttackActions = new Action[3];
     public Action[] DefendActions = new Action[3];
 

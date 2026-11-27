@@ -1,3 +1,4 @@
+using FishNet.CodeGenerating;
 using UnityEngine;
 
 public interface IStatModifierChanger
@@ -11,13 +12,11 @@ public interface IStatModifierChanger
 
 }
 
-public abstract class StatModifierChangerSO : ScriptableObject, IStatModifierChanger
+public abstract class StatModifierChangerSO : ScriptableObject//, IStatModifierChanger
 {
     // Activate effect on activateEffectStartTurn, end effect on activateEffectEndTurn.
-    public int Duration
-    {
-        get;
-    }
+    public int Duration;
+
     public bool canStack = false;
     // Minimum of 0.
     /// <summary>
@@ -32,7 +31,7 @@ public abstract class StatModifierChangerSO : ScriptableObject, IStatModifierCha
     /// </summary>
     [Range(0, 10)] public int activateEffectEndTurn;
     [Space]
-    public Sprite effectIcon;
+    [ExcludeSerialization] public Sprite effectIcon;
 
     public abstract EntityStatsModifiers ApplyStatModChanges(EntityStatsModifiers currentStats, int currentTurn);
 }

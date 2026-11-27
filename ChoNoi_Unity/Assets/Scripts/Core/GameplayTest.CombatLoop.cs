@@ -1,4 +1,5 @@
 using Core;
+using FishNet.Object;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -9,7 +10,7 @@ using static Core.FighterState;
 using Random = System.Random;
 
 // COMBAT LOOP
-public partial class GameplayTest : MonoBehaviour
+public partial class GameplayTest : NetworkBehaviour
 {
     public enum CombatPhase
     {

@@ -93,7 +93,7 @@ MonoBehaviour:
         healthRegen: 0
         maxHealthFlatModifier: 0
         maxHealthMultModifier: 1
-        warpDestination: {fileID: 0}
+        warpDestinationId: -1
         warpMode: 0
         canStealOnPassBy: 0
         canInitiateCombatOnPassBy: 0
@@ -101,7 +101,7 @@ MonoBehaviour:
       ActiveEffects: []
       Statuses: 
     CosmeticData:
-      CombatAnimatorController: {fileID: 9100000, guid: 340caa1de0ee6684aaf8f0c24ba79a87, type: 2}
+      CombatAnimatorControllerId: 2
       AttackActions:
       - {fileID: 11400000, guid: 092cf3b3af66061478bc3530f1af01f9, type: 2}
       - {fileID: 11400000, guid: 6ca9e4123ea095d4fb087a3cc7c9a44d, type: 2}

@@ -7,10 +7,11 @@ using UnityEngine.Localization;
 public class EntityInfoDatabase : ScriptableObject
 {
     [SerializeField] private List<EntityInfo> _entityInfos = new List<EntityInfo>();
+    [SerializeField] private List<RuntimeAnimatorController> CombatAnimatorControllers = new List<RuntimeAnimatorController>(); // for lookup
 
     public Dictionary<int, EntityInfo> EntityDatabase { get; private set; } = new Dictionary<int, EntityInfo>();
 
-    public void InitalizeDatabase()
+    public void InitializeDatabase()
     {
         EntityDatabase.Clear();
 

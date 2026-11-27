@@ -4,6 +4,7 @@ using UnityEngine.Localization;
 [CreateAssetMenu]
 public class Action : ScriptableObject
 {
+    public int Id;
     public enum ActionPhase 
     { 
         Attack, 

@@ -1098,7 +1098,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36007d1b949752042992df388102aaba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _respawnNode: {fileID: 0}
+  _componentIndexCache: 1
+  _addedNetworkObject: {fileID: 0}
+  _networkObjectCache: {fileID: 0}
   _respawnNodeId: 1
   BoardNodeManager: {fileID: 0}
   _entityInfoDatabase: {fileID: 11400000, guid: 341634ac47f763c4a86e364587e99a80, type: 2}
@@ -1108,6 +1110,7 @@ MonoBehaviour:
   phase: 0
   expectedPhase: 22
   winner: {fileID: 0}
+  _debugTextOn: 0
   _isPlayerConfigurationManagerMissing: 0
   debugPresetPalettes:
   - {fileID: 11400000, guid: c9a41851deac784409f96d565cbea4a7, type: 2}
@@ -1199,57 +1202,44 @@ MonoBehaviour:
   _playerDevicePrefab: {fileID: 7070504504208684888, guid: df73cf350d74f774a9900898ddc3366a, type: 3}
   _inputControllers: []
   _currentGameState:
-    GameRuleset:
-      Board: 0
-      PointGoal: 6000
-      StoreLimit: 4
-      NumberOfPlayers: 4
-      EnemyPools:
-      - _poolName: Lvl 1 - Potato, Pho, Fruit, Tea
-        AverageLevelReq: 1
-        EnemyEncounterInfos:
-        - EnemyId: -1
-          EncounterWeight: 30
-        - EnemyId: -2
-          EncounterWeight: 25
-        - EnemyId: -3
-          EncounterWeight: 20
-        - EnemyId: -7
-          EncounterWeight: 25
-      - _poolName: Lvl 2.5 - Fruit, Tea, Fridge, Phin
-        AverageLevelReq: 2.5
-        EnemyEncounterInfos:
-        - EnemyId: -3
-          EncounterWeight: 25
-        - EnemyId: -4
-          EncounterWeight: 25
-        - EnemyId: -5
-          EncounterWeight: 15
-        - EnemyId: -7
-          EncounterWeight: 25
-    Round: 0
-    AveragePlayerLevel: 0
-    GamePhase: 0
-    LastGamePhase: 0
-    ExpectedPhase: 0
-    MoveDieRoll: 0
-    MovementLeft: 0
-    CurrentCombatInstance:
-      CombatPhase: 0
-      Fighters: []
-      DamageDealt: 0
-    Players: []
-    Enemies: []
-    BoardNodes: []
-    CurrentPlayerObj: {fileID: 0}
-    CurrPlayerId: 0
-    TraveledNodeIds: 
-    CurrentPlayerHasUsedItem: 0
-    UsingSpeedDieToMove: 0
-    CurrentPlayerDataStates: []
-    WantedNodeId: 0
-    UsedItem: {fileID: 0}
-    SelectedBoardNodeId: 0
+    NetworkManager: {fileID: 0}
+    NetworkBehaviour: {fileID: 0}
+    _value:
+      GameRuleset:
+        Board: 0
+        PointGoal: 0
+        StoreLimit: 0
+        NumberOfPlayers: 0
+        EnemyPools: []
+      Round: 0
+      AveragePlayerLevel: 0
+      GamePhase: 0
+      LastGamePhase: 0
+      ExpectedPhase: 0
+      MoveDieRoll: 0
+      MovementLeft: 0
+      Players: []
+      Enemies: []
+      BoardNodes: []
+      CurrPlayerId: 0
+      TraveledNodeIds: 
+      CurrentPlayerHasUsedItem: 0
+      UsingSpeedDieToMove: 0
+      CurrentPlayerDataStates: []
+      WantedNodeId: 0
+      UsedItem: {fileID: 0}
+      SelectedBoardNodeId: 0
+      CurrentCombatInstance:
+        NodeId: 0
+        CombatPhase: 0
+        ExpectedPhase: 0
+        Teams: []
+        CombatSequenceDatas: []
+        NumberOfPlayers: 0
+        NumberOfPlayersActed: 0
+        NumberOfEnemies: 0
+        PhaseSwapCount: 0
+  _currentGameStateNet: {fileID: 0}
 --- !u!1 &6700546163201373892
 GameObject:
   m_ObjectHideFlags: 0
@@ -4609,6 +4599,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6700546165155914890}
+  - component: {fileID: 1291131377548246307}
   m_Layer: 0
   m_Name: '[THE WHOLE ASS GAME]'
   m_TagString: Untagged
@@ -4653,6 +4644,21 @@ Transform:
   - {fileID: 6700546163640213546}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1291131377548246307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700546165155914889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a6a39c46bf52104ba8efe3100bce3f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _componentIndexCache: 0
+  _addedNetworkObject: {fileID: 0}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &6700546165195527064
 GameObject:
   m_ObjectHideFlags: 0

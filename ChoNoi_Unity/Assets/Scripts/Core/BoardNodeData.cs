@@ -24,6 +24,18 @@ namespace Core
         [Header("Type-Specific Data")]
         public StorefrontData StorefrontData;
         public StampData StampData;
+        public WarpData WarpData;
+        public VendorData VendorData;
+        //OpenSpace,
+        //Storefront,
+        //Exchange,
+        //Stamp,
+        //Wildcard,
+        //MoveAgain,
+        //Warp,
+        //Vendor,
+        //LuckyDice,
+        //CoconutTree
     }
 
     #region Type-Specific Structs
@@ -117,9 +129,14 @@ namespace Core
     }
 
     [System.Serializable]
-    public struct WildcardData
+    public struct WarpData
     {
-        // unneeded?
+        public int DestinationNodeId;
+    }
+    [System.Serializable]
+    public struct VendorData
+    {
+        public int SoldItemId;
     }
     #endregion
 

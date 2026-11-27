@@ -63,7 +63,7 @@ public class EntityStatsModifiers
     public int maxHealthMultModifier = 1;
 
     [Header("Target Select-based Mods")]
-    public MapNode warpDestination = null;
+    public int warpDestinationId = -1;
     public WarpMode warpMode = WarpMode.None;
     
     public bool canStealOnPassBy = false;
