@@ -449,7 +449,8 @@ public class UIInventoryManager : MonoBehaviour
 
         if(_numOfEmptyStorestock == 0)
         {
-            _gameplayTest.QueueCommand(new UICancelCommand());
+            //_gameplayTest.QueueCommand(new UICancelCommand());
+            throw new NotImplementedException();
             //PromptRestockItems();
         }
     }
@@ -520,7 +521,8 @@ public class UIInventoryManager : MonoBehaviour
             instructionText.text = "";
             instructionGroup.alpha = 0;
 
-            _gameplayTest.QueueCommand(new UIDiscardItemsCommand(_expectedItemsToDiscard));
+            //_gameplayTest.QueueCommand(new UIDiscardItemsCommand(_playerState.Id, _expectedItemsToDiscard)); //change
+            throw new NotImplementedException();
             //GameplayTest.instance.QueueCommand(new UICancelCommand()); // temporary
         }
     }
@@ -660,7 +662,8 @@ public class UIInventoryManager : MonoBehaviour
     {
         HideRestockConfirmGroup();
         // Add ExpcectedItems to the storestock for real
-        _gameplayTest.QueueCommand(new UIStockItemsCommand(_expectedItemsToStock));
+        //_gameplayTest.QueueCommand(new UIStockItemsCommand(_playerState.Id, _expectedItemsToStock)); // change
+        throw new NotImplementedException();
     }
 
     public void CancelRestockItems()
@@ -669,7 +672,8 @@ public class UIInventoryManager : MonoBehaviour
         // Reset 
         RefreshInventorySelection();
         SetupRestockStore(_selectedStoreData);
-        _gameplayTest.QueueCommand(new UICancelCommand());
+        //_gameplayTest.QueueCommand(new UICancelCommand());
+        throw new NotImplementedException();
         _eventSystem.SetSelectedGameObject(heldItemHolders[_selectedItemIndex].gameObject);
     }
     #endregion Button Functions - Inventory
@@ -683,7 +687,8 @@ public class UIInventoryManager : MonoBehaviour
         // **Figure out the type of item being used (this decides the behavior based on type)
         //Debug.Log($"UIInventoryManager | {item.itemName} used. | Item Type: {item.type}");
         //m_ItemUsed.RaiseEvent(index, item); // replace this
-        _gameplayTest.QueueCommand(new UIInventoryUseItemCommand(index, item));
+        //_gameplayTest.QueueCommand(new UIInventoryUseItemCommand(_playerState.Id, index, item)); // change
+        throw new NotImplementedException();
 
     }
 

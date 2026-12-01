@@ -13,6 +13,7 @@ using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Analytics;
+using System;
 
 public class UIPromptManager : MonoBehaviour
 {
@@ -242,7 +243,7 @@ public class UIPromptManager : MonoBehaviour
 
         var variable = localizedString["PLAYER_NAME"] as StringVariable;
         variable.Value = ps.entityName;
-        //Debug.Log("The value is NOW = " + variable.Value);
+        //Debug.Log("The value is NOW = " + variable);
 
         turnTypewriter.GetComponent<TextMeshProUGUI>().color = ps.playerColor;
         turnTypewriter.ShowText(localizedString.GetLocalizedString());
@@ -367,7 +368,8 @@ public class UIPromptManager : MonoBehaviour
         if (gameState.DidChangePhases())
         {
             //var index = gameState.NewState.CurrPlayerId;
-            var assignedPlayer = gameState.NewState.Players[_playerState.Id];
+            //var assignedPlayer = gameState.NewState.Players[_playerState.Id];
+            var assignedPlayer = gameState.NewState.CurrentPlayer();
 
             if (gameState.NewState.GamePhase is GameplayTest.GamePhase.StartTurn)
             {
@@ -595,7 +597,7 @@ public class UIPromptManager : MonoBehaviour
 
     private void NormalizeBuildPrompt(GameState state)
     {
-        var ed = state.Players[_playerState.Id].EntityData;
+        var ed = state.CurrentPlayer().EntityData;
         var occupiedNode = state.BoardNodes[ed.OccupiedNodeId];
 
         var buildCount = ed.StoreCount;
@@ -603,7 +605,7 @@ public class UIPromptManager : MonoBehaviour
         var buildVisual = "Build"; //temp
 
         if (occupiedNode.Type is not NodeType.OpenSpace 
-            || buildCount >= _gameplayTest.currentRuleset.StoreLimit
+            || buildCount >= state.GameRuleset.StoreLimit
             || ed.Statuses.Contains(Status.Fighting))
         {
             buildPromptText.color = Color.gray;
@@ -615,7 +617,7 @@ public class UIPromptManager : MonoBehaviour
         {
             //buildPromptText.text = "Build";
             buildPromptText.color = normalPromptColor;
-            buildLimitText.text = $"{_gameplayTest.currentRuleset.StoreLimit - buildCount} Left";
+            buildLimitText.text = $"{state.GameRuleset.StoreLimit - buildCount} Left";
 
             if (ed.Inventory.Count > 3 && !ed.Statuses.Contains(Status.Fighting))
             {
@@ -674,13 +676,17 @@ public class UIPromptManager : MonoBehaviour
     public void ConfirmBuildStoreButton()
     {
         //m_ConfirmBuildStore.RaiseEvent(currentPlayer);
-        _gameplayTest.QueueCommand(new UIBuildStoreCommand());
+        //_gameplayTest.QueueCommand(new UIBuildStoreCommand());
+        throw new NotImplementedException();
+
     }
 
     public void CancelBuildStoreButton()
     {
         //m_CancelBuildStore.RaiseEvent();
-        _gameplayTest.QueueCommand(new UICancelCommand());
+        //_gameplayTest.QueueCommand(new UICancelCommand());
+        throw new NotImplementedException();
+
     }
     // end of button functions
 

@@ -517,9 +517,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   currentShaderType: 0
+  currMaterial: {fileID: 0}
+  prevMaterial: {fileID: 0}
+  subPath: 
+  destroyed: 0
+  matAssigned: 0
   normalStrength: 5
   normalSmoothing: 1
   computingNormal: 0
+  needToWait: 0
+  waitingCycles: 0
+  timesWeWaited: 0
+  normalMapSr: {fileID: 0}
+  normalMapRenderer: {fileID: 0}
+  isSpriteRenderer: 0
+  path: 
+  importer: {fileID: 0}
+  mainTex2D: {fileID: 0}
 --- !u!1 &1311514269624642877
 GameObject:
   m_ObjectHideFlags: 0
@@ -1717,7 +1731,15 @@ MonoBehaviour:
   - {fileID: 6457397916919207918}
   - {fileID: 982004364804370322}
   playerInfoInvHolder: {fileID: 888909018819866822}
-  playerInfoInvItems: []
+  playerInfoInvItems:
+  - {fileID: 7228549142381020114}
+  - {fileID: 2810301602368464799}
+  - {fileID: 1771039957655177548}
+  - {fileID: 679212865995471318}
+  - {fileID: 8952483524364784802}
+  - {fileID: 7325864684219953472}
+  - {fileID: 3955122523441451624}
+  - {fileID: 7751616787553430275}
   unlockTalentGroup: {fileID: 627273919897111250}
   moneyInterestGroup: {fileID: 1140454033239038454}
   moneyInterestText: {fileID: 3558444519713400770}

@@ -3,7 +3,6 @@ using FishNet.Object;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -13,7 +12,7 @@ public partial class GameplayTest : NetworkBehaviour
     private void HandlePickDirection(GameState prevState, ref GameState newState, Vector2 direction)
     {
         //var p = currentPlayer;
-        var p = newState.Players[newState.CurrPlayerId].EntityData;
+        ref var ped = ref newState.Players[newState.CurrPlayerId].EntityData;
 
         var x = direction.x;
         var y = direction.y;
@@ -28,64 +27,77 @@ public partial class GameplayTest : NetworkBehaviour
         {
             //Debug.Log("MOVE UP/NORTH");
             //wantedNode = p.OccupiedNode.north;
-            wantedNode = newState.BoardNodes[p.OccupiedNodeId].NorthNode;
+            wantedNode = newState.BoardNodes[ped.OccupiedNodeId].NorthNode;
 
             if (!wantedNode.IsOneWay)
-                newState.WantedNodeId = newState.BoardNodes[p.OccupiedNodeId].NorthNode.Id;
+                newState.WantedNodeId = newState.BoardNodes[ped.OccupiedNodeId].NorthNode.Id;
         }
         else if (angle < 45 && angle > -45 && x != 0)
         {
             //Debug.Log("MOVE RIGHT/EAST");
             //wantedNode = p.OccupiedNode.east;
-            wantedNode = newState.BoardNodes[p.OccupiedNodeId].EastNode;
+            wantedNode = newState.BoardNodes[ped.OccupiedNodeId].EastNode;
 
             if (!wantedNode.IsOneWay)
-                newState.WantedNodeId = newState.BoardNodes[p.OccupiedNodeId].EastNode.Id;
+                newState.WantedNodeId = newState.BoardNodes[ped.OccupiedNodeId].EastNode.Id;
 
-            //newState.CurrentPlayerObj.playerSprite.flipX = true; // put this in the new EntityVisual
+            //newState.CurrentPlayer()Obj.playerSprite.flipX = true; // put this in the new EntityVisual
         }
         else if (angle <= -45 && angle >= -135)
         {
             //Debug.Log("MOVE DOWN/SOUTH");
             //wantedNode = p.OccupiedNode.south;
-            wantedNode = newState.BoardNodes[p.OccupiedNodeId].SouthNode;
+            wantedNode = newState.BoardNodes[ped.OccupiedNodeId].SouthNode;
 
             if (!wantedNode.IsOneWay)
-                newState.WantedNodeId = newState.BoardNodes[p.OccupiedNodeId].SouthNode.Id;
+                newState.WantedNodeId = newState.BoardNodes[ped.OccupiedNodeId].SouthNode.Id;
         }
         else if (angle < -135 || angle > 135)
         {
             //Debug.Log("MOVE LEFT/WEST");
             //wantedNode = p.OccupiedNode.west;
-            wantedNode = newState.BoardNodes[p.OccupiedNodeId].WestNode;
+            wantedNode = newState.BoardNodes[ped.OccupiedNodeId].WestNode;
 
             if(!wantedNode.IsOneWay)
-                newState.WantedNodeId = newState.BoardNodes[p.OccupiedNodeId].WestNode.Id;
+                newState.WantedNodeId = newState.BoardNodes[ped.OccupiedNodeId].WestNode.Id;
 
-            //newState.CurrentPlayerObj.playerSprite.flipX = false; // put this in the new EntityVisual
+            //newState.CurrentPlayer()Obj.playerSprite.flipX = false; // put this in the new EntityVisual
         }
 
         //Debug.Log($"MOVING | {direction} | Angle: {angle}\' | Going from ({p.OccupiedNodeId}) to ({newState.WantedNodeId})");
         // Angles | 0 = Right, 90 = Up, 180 = Left, -90 = Down
         //newState.WantedNodeId != p.PreviousNodeId
-        if (newState.WantedNodeId != -1 ||
-            (newState.WantedNodeId != p.PreviousNodeId && newState.TraveledNodeIds.Count == 1))
+        if(newState.WantedNodeId == -1 || newState.WantedNodeId == ped.PreviousNodeId && newState.TraveledNodeIds.Count == 1)
         {
-            //phase = GamePhase.MoveAround;
-            newState.GamePhase = GamePhase.MoveAround;
+            //Debug.Log("No");
+            newState.WantedNodeId = -1;
         }
         else
         {
-            newState.WantedNodeId = -1;
+            //Debug.Log($"Yea | newState.WantedNodeId: {newState.WantedNodeId} != ped.PreviousNodeId: {ped.PreviousNodeId}");
+            newState.GamePhase = GamePhase.MoveAround;
         }
+
+        //if (newState.WantedNodeId != -1 ||
+        //    (newState.WantedNodeId != ped.PreviousNodeId && newState.TraveledNodeIds.Count == 1))
+        //{
+        //    //phase = GamePhase.MoveAround;
+        //    Debug.Log($"Yea | newState.WantedNodeId: {newState.WantedNodeId} != ped.PreviousNodeId: {ped.PreviousNodeId}");
+        //    newState.GamePhase = GamePhase.MoveAround;
+        //}
+        //else
+        //{
+        //    Debug.Log("No");
+        //    newState.WantedNodeId = -1;
+        //}
     }
 
     #region Node-based Functions
     GamePhase HandleMoveAround(GameState prevState, ref GameState newState)
     {
         //var p = currentPlayer;
-        ref var p = ref newState.Players[newState.CurrPlayerId].EntityData;
-        //ref var p = ref newState.CurrentPlayerData();
+        ref var ped = ref newState.Players[newState.CurrPlayerId].EntityData;
+        //ref var p = ref newState.CurrentPlayer()Data();
 
         //var lastEle = p.TraveledNodes.Count;
         //var lastNode = p.TraveledNodes[^1];
@@ -98,12 +110,11 @@ public partial class GameplayTest : NetworkBehaviour
         if (newState.WantedNodeId == lastNodeId) // The direction you picked was the node you just came from (UNDO)
         {
             newState.TraveledNodeIds.RemoveAt(lastEle - 1);
-            p.OccupiedNodeId = lastNodeId;
+            ped.OccupiedNodeId = lastNodeId;
 
             newState.MovementLeft++;
             newState.WantedNodeId = -1;
 
-            newState.RevertCurrentPlayerData();
             return GamePhase.PickDirection;
         }
         else if (newState.WantedNodeId != -1) // Go to that new node and occupy it
@@ -130,19 +141,18 @@ public partial class GameplayTest : NetworkBehaviour
                 //p.TraveledNodes.Clear();
                 //p.TraveledNodes.Add(p.OccupiedNode);
 
-                p.OccupiedNodeId = desiredBoardNode.Id;
+                ped.OccupiedNodeId = desiredBoardNode.Id;
 
                 newState.TraveledNodeIds.Clear();
-                newState.TraveledNodeIds.Add(p.OccupiedNodeId);
-
+                newState.TraveledNodeIds.Add(ped.OccupiedNodeId);
                 return GamePhase.EncounterTime;
             }
 
             //p.TraveledNodes.Add(p.OccupiedNode);
             //p.OccupiedNode = wantedNode;
 
-            p.OccupiedNodeId = desiredBoardNode.Id;
-            newState.TraveledNodeIds.Add(p.OccupiedNodeId);
+            ped.OccupiedNodeId = desiredBoardNode.Id;
+            newState.TraveledNodeIds.Add(ped.OccupiedNodeId);
 
             newState.MovementLeft--;
             newState.WantedNodeId = -1;
@@ -156,15 +166,14 @@ public partial class GameplayTest : NetworkBehaviour
 
     GamePhase HandlePassBy(GameState prevState, ref GameState newState)
     {
-        ref var p = ref newState.CurrentPlayer().EntityData;
-        ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        ref var ped = ref newState.CurrentPlayer().EntityData;
+        var n = newState.BoardNodes[ped.OccupiedNodeId];
 
         // Whole ass logic here
         PassByNode(prevState, ref newState);
 
         // Conditional Things here
-        //var otherPlayers = GetOtherPlayersOnNode(newState, newState.CurrentPlayer(), n);
-        var otherEntities = newState.GetAllEntitiesOccupyingNode(p.OccupiedNodeId);
+        var otherEntities = newState.GetAllEntitiesOccupyingNode(ped.OccupiedNodeId);
 
         // There's other players on the space you pass
         if (CanFightPlayers(otherEntities))
@@ -172,32 +181,23 @@ public partial class GameplayTest : NetworkBehaviour
             //EntityPiece otherPlayer = m.playerOccupied;
             Debug.Log("hello");
             // Check if can steal item from player.
-            //if (p.currentStatsModifier.canStealOnPassBy && otherPlayer.inventory.Count > 0)
-            if (p.CurrentStatsModifier.canStealOnPassBy)
+            if (ped.CurrentStatsModifier.canStealOnPassBy)
             {
-                foreach (int otherPlayer in otherEntities)
+                foreach (int otherPlayerId in otherEntities)
                 {
-                    Debug.Log("Should be a yoink Steal");
                     //m_StealOnPassBy.RaiseEvent(otherPlayer);
+                    if(otherPlayerId >= 0)
+                    {
+                        Debug.Log("Should be a yoink Steal on a Player");
+                        int stolenItemPos = 0;
+                        var op = newState.FindEntityById(otherPlayerId);
+                        var itemStolen = op.EntityData.Inventory[stolenItemPos];
+                    }
                 }
 
                 // Deactivate all active effects of items that end on stealing.
-                p.RemoveItemEffectOnUse(ItemLists.StealOnPassByItemNames); // ?? change this it shouldn't go away
+                ped.RemoveItemEffectOnUse(ItemLists.StealOnPassByItemNames); // ?? change this it shouldn't go away
             }
-
-            // Check if can initiate combat via pass, like Cobra Whiskey.
-            // and there is a player (not enemy) on that tile
-            /*
-            if (p.CurrentStatsModifier.canInitiateCombatOnPassBy &&
-                otherPlayers.Exists(op => !op.IsEnemy))
-            //otherPlayers.Exists(op => op.EntityType is not EntityType.Enemy))
-            {
-                Debug.Log("Combat via Passing");
-                p.RemoveItemEffectOnUse(ItemLists.CombatOnPassByItemNames);
-
-                return InitiateCombat(p, m);
-            }
-            */
 
         }
         //else if (m.CompareTag("Store") && (m.modifier == MapNode.Modifier.Marigold && m.modifierOwner is p)) 
@@ -208,7 +208,7 @@ public partial class GameplayTest : NetworkBehaviour
             //m.flowerTrapVisual.enabled = false;
 
             //p.PreviousNode = p.TraveledNodes[p.TraveledNodes.Count - 1];
-            p.PreviousNodeId = newState.TraveledNodeIds[^1];
+            ped.PreviousNodeId = newState.TraveledNodeIds[^1];
 
             newState.MovementLeft = 0;
 
@@ -225,7 +225,7 @@ public partial class GameplayTest : NetworkBehaviour
             //p.TraveledNodes.Clear();
             //p.TraveledNodes.Add(p.OccupiedNode);
 
-            p.PreviousNodeId = newState.TraveledNodeIds[^2];
+            ped.PreviousNodeId = newState.TraveledNodeIds[^2];
             newState.TraveledNodeIds.Clear();
             //newState.TraveledNodeIds.Add(p.OccupiedNodeId);
 
@@ -243,12 +243,12 @@ public partial class GameplayTest : NetworkBehaviour
 
     private void HandleEncounterTime(GameState prevState, ref GameState newState)
     {
-        var p = newState.Players[newState.CurrPlayerId].EntityData;
+        ref var ped = ref newState.Players[newState.CurrPlayerId].EntityData;
         //var m = newState.Players[newState.CurrPlayerId].EntityData.OccupiedNode; // DELETE
-        ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        ref var n = ref newState.BoardNodes[ped.OccupiedNodeId];
 
         // In-Combat Already
-        if (ThisPlayerMustFight(p))
+        if (ThisPlayerMustFight(ped))
         {
             HandleInitiateCombat(prevState, ref newState);
         }
@@ -261,11 +261,11 @@ public partial class GameplayTest : NetworkBehaviour
 
     private void HandleLandOnNode(GameState prevState, ref GameState newState)
     {
-        ref var p = ref newState.Players[newState.CurrPlayerId].EntityData;
-        ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        ref var ped = ref newState.Players[newState.CurrPlayerId].EntityData;
+        ref var n = ref newState.BoardNodes[ped.OccupiedNodeId];
 
         //var otherPlayers = n.occupiedEntities;
-        var otherEntities = newState.GetAllEntitiesOccupyingNode(p.OccupiedNodeId);
+        var otherEntities = newState.GetAllEntitiesOccupyingNode(ped.OccupiedNodeId);
 
         switch (n.Type)
         {
@@ -306,19 +306,19 @@ public partial class GameplayTest : NetworkBehaviour
                 break;
             case NodeType.Exchange:
                 // Reset direction - PrevNode
-                p.PreviousNodeId = -1;
+                ped.PreviousNodeId = -1;
                 newState.GamePhase = GamePhase.EndTurn;
                 break;
             case NodeType.Stamp:
                 // Reset direction - PrevNode
                 // Renovate
-                p.PreviousNodeId = -1;
+                ped.PreviousNodeId = -1;
                 newState.GamePhase = GamePhase.RenovateTime;
                 break;
             case NodeType.Wildcard:
                 // Reset direction - PrevNode
                 // Renovate
-                p.PreviousNodeId = -1;
+                ped.PreviousNodeId = -1;
                 newState.GamePhase = GamePhase.RenovateTime;
                 break;
             case NodeType.MoveAgain:
@@ -326,12 +326,13 @@ public partial class GameplayTest : NetworkBehaviour
                 //p.TraveledNodes.Add(p.OccupiedNode);
 
                 newState.TraveledNodeIds.Clear();
-                newState.TraveledNodeIds.Add(p.OccupiedNodeId);
+                newState.TraveledNodeIds.Add(ped.OccupiedNodeId);
 
-                newState.CurrentPlayerDataStates = new EntityData[0];
+                //newState.CurrentPlayer()DataStates = new EntityData[0];
+                newState.CurrentPlayerDataStates.Clear();
                 newState.SnapshotCurrentPlayerData();
 
-                if (p.CurrentStatsModifier.canUseSpeedDie && p.Health <= 25)
+                if (ped.CurrentStatsModifier.canUseSpeedDie && ped.Health <= 25)
                 {
                     // swap to the other die not being shown
                     // temp
@@ -388,11 +389,11 @@ public partial class GameplayTest : NetworkBehaviour
     }
     public void PassByNode(GameState prevState, ref GameState newState)
     {
-        ref var p = ref newState.Players[newState.CurrPlayerId].EntityData;
-        ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        ref var ped = ref newState.Players[newState.CurrPlayerId].EntityData;
+        ref var n = ref newState.BoardNodes[ped.OccupiedNodeId];
 
         //var otherPlayers = n.occupiedEntities;
-        var otherEntities = newState.GetAllEntitiesOccupyingNode(p.OccupiedNodeId);
+        var otherEntities = newState.GetAllEntitiesOccupyingNode(ped.OccupiedNodeId);
         var stampIndex = -1;
 
         switch (n.Type)
@@ -405,26 +406,25 @@ public partial class GameplayTest : NetworkBehaviour
                 break;
             case NodeType.Exchange:
                 // Turn in stamps for money and EXP
-                var stampCount = p.GetStampCount();
+                var stampCount = ped.GetStampCount();
                 var expGained = (int)(75 * Mathf.Pow(1.5f, stampCount - 1));
                 var moneyGained = (int)(250 * Mathf.Pow(2, stampCount - 1)); // was 150
 
                 if (stampCount != 0)
                 {
-                    p.Experience += expGained;
-                    p.Money += moneyGained;
-                    p.Stamps = new StampType[p.Stamps.Length];
+                    ped.Experience += expGained;
+                    ped.Money += moneyGained;
+                    ped.Stamps = new StampType[ped.Stamps.Length];
                 }
 
                 // Heal player by 33%
-                p.Health += p.MaxHealth / 3;
-                if (p.Health > p.MaxHealth)
+                ped.Health += ped.MaxHealth / 3;
+                if (ped.Health > ped.MaxHealth)
                 {
-                    p.Health = p.MaxHealth;
+                    ped.Health = ped.MaxHealth;
                 }
 
-
-                if (p.Money >= newState.GameRuleset.PointGoal)
+                if (ped.Money >= newState.GameRuleset.PointGoal)
                 {
                     Debug.Log("BRO HE WON");
                     //winner = p; // Finish game if player w/ enough points passes by Pawn Shop
@@ -435,12 +435,14 @@ public partial class GameplayTest : NetworkBehaviour
                 // Grab color stamp if unowned
                 //if (!p.Stamps.Contains(n.StampData.CurrentStampType))
                 stampIndex = (int) (n.StampData.CurrentStampType - 1);
-                if (p.Stamps[stampIndex] is StampType.None)
+                if (ped.Stamps[stampIndex] is StampType.None)
                 {
-                    Debug.Log($"{p.EntityName} doesn't have {n.StampData.CurrentStampType}, grabbing it on pass!");
+                    Debug.Log($"{ped.EntityName} doesn't have {n.StampData.CurrentStampType}, grabbing it on pass!");
                     //p.Stamps.Add(n.StampData.CurrentStampType);
                     //p.Add(ref p.Stamps, (n.StampData.CurrentStampType));
-                    p.AddStamp(n.StampData.CurrentStampType);
+                    ped.AddStamp(n.StampData.CurrentStampType);
+
+                    
                     //p.Stamps[stampIndex] = n.StampData.CurrentStampType;
                 }
                 break;
@@ -449,14 +451,16 @@ public partial class GameplayTest : NetworkBehaviour
                 // Change color stamp to the next one
                 //if (!p.Stamps.Contains(n.StampData.CurrentStampType))
                 stampIndex = (int)(n.StampData.CurrentStampType - 1);
-                if (p.Stamps[stampIndex] is StampType.None)
+                if (ped.Stamps[stampIndex] is StampType.None)
                 {
-                    Debug.Log($"{p.EntityName} doesn't have {n.StampData.CurrentStampType}, grabbing it on pass!");
+                    Debug.Log($"{ped.EntityName} doesn't have {n.StampData.CurrentStampType}, grabbing it on pass!");
                     //p.Stamps.Add(n.StampData.CurrentStampType);
                     //p.Add(ref p.Stamps, (n.StampData.CurrentStampType));
-                    p.AddStamp(n.StampData.CurrentStampType);
-                    //System.Array.Clear(p.Stamps, 0, p.Stamps.Length);
+                    ped.AddStamp(n.StampData.CurrentStampType);
+
+
                 }
+
                 n.StampData.CurrentStampType = n.StampData.GetNextStampType();
                 break;
             case NodeType.MoveAgain:
@@ -481,8 +485,8 @@ public partial class GameplayTest : NetworkBehaviour
     }
     public void UndoPassByNode(GameState prevState, ref GameState newState)
     {
-        ref var p = ref newState.Players[newState.CurrPlayerId].EntityData;
-        ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        ref var ped = ref newState.Players[newState.CurrPlayerId].EntityData;
+        ref var n = ref newState.BoardNodes[ped.OccupiedNodeId];
 
         //var otherPlayers = n.occupiedEntities;
         //var otherEntities = newState.GetAllEntitiesOccupyingNode(p.OccupiedNodeId);
@@ -528,8 +532,8 @@ public partial class GameplayTest : NetworkBehaviour
 
     private void HandleLandOnOpenSpace(GameState prevState, ref GameState newState)
     {
-        var p = newState.Players[newState.CurrPlayerId].EntityData;
-        ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        //var ped = newState.Players[newState.CurrPlayerId].EntityData;
+        //var n = newState.BoardNodes[ped.OccupiedNodeId];
         // RNG chance to encounter an NPC instead of an Enemy
         // if rolled 5% then decide what NPC it is
 
@@ -564,8 +568,7 @@ public partial class GameplayTest : NetworkBehaviour
         //if()
         p1.EntityData.TryAddStatus(Status.Fighting);
         e1.EntityData.TryAddStatus(Status.Fighting);
-
-        newState.CurrentCombatInstance.CombatPhase = CombatPhase.EnterCombat;
+        //newState.CurrentCombatInstance.CombatPhase = CombatPhase.EnterCombat;
     }
 
     private int HandleEnemyToEncounter(GameState prevState, ref GameState newState)
@@ -596,6 +599,7 @@ public partial class GameplayTest : NetworkBehaviour
                     Debug.Log($"Enemy Selected: {newState.Enemies[i].PlayerName} | ID = {newState.Enemies[i].Id}");
                     ref var ed = ref newState.Enemies[i].EntityData;
                     ed.OccupiedNodeId = newState.CurrentPlayer().EntityData.OccupiedNodeId; // have Enemy occupy this node
+
                     return newState.Enemies[i].Id;
                 }
                 else

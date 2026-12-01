@@ -144,13 +144,13 @@ public class PlayerScoreHandler : MonoBehaviour
         }
         playerInfoDiceNumber = tempDiceList;
         */
-        playerInfoInvItems.Add(null);
-        var tempInvList = new List<Image>();
-        foreach (Transform child in playerInfoInvHolder.transform)
-        {
-            tempInvList.Add(child.GetComponentInChildren<Image>());
-        }
-        playerInfoInvItems = tempInvList;
+        //playerInfoInvItems.Add(null);
+        //var tempInvList = new List<Image>();
+        //foreach (Transform child in playerInfoInvHolder.transform)
+        //{
+        //    tempInvList.Add(child.GetComponentInChildren<Image>());
+        //}
+        //playerInfoInvItems = tempInvList;
 
         UpdateScore();
 

@@ -1,7 +1,3 @@
-using FishNet.CodeGenerating;
-using FishNet.Demo.AdditiveScenes;
-using FishNet.Object.Synchronizing;
-using FishNet.Object.Synchronizing.Internal;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -16,7 +12,6 @@ namespace Core
     /// For things like players you can just keep the index and do a lookup locally
     /// Or make players networkobjects idk either could work
     /// </summary>
-    [UseGlobalCustomSerializer]
     [System.Serializable]
     public struct GameState
     {
@@ -47,8 +42,8 @@ namespace Core
         public bool UsingSpeedDieToMove;
 
         [Header("Temp Tracking Variables")]
-        //public List<EntityData> CurrentPlayerDataStates; // for Undo'ing a move 
-        public EntityData[] CurrentPlayerDataStates; // for Undo'ing a move 
+        public Stack<EntityData> CurrentPlayerDataStates; // for Undo'ing a move 
+        //public EntityData[] CurrentPlayerDataStates; // for Undo'ing a move 
         public int WantedNodeId; // node ids the current player wants to go to
 
         public ItemStats UsedItem;
@@ -60,7 +55,7 @@ namespace Core
         {
             return ref (Players[CurrPlayerId]);
         }
-
+        /*
         public GameState Copy()
         {
             GameState copy = this;
@@ -86,6 +81,7 @@ namespace Core
 
             return copy;
         }
+        */
         /// <summary>
         /// Adds the current player's EntityData into an array.
         /// Used when undo'ing a Move action to revert the player's data to the previous state.  
@@ -93,18 +89,17 @@ namespace Core
         public void SnapshotCurrentPlayerData()
         {
             //Debug.Log("SNAP!");
-            Array.Resize(ref CurrentPlayerDataStates, CurrentPlayerDataStates.Length + 1);
-            CurrentPlayerDataStates[^1] = CurrentPlayer().EntityData;
-            //var currentPlayerDataCopy = new EntityData(CurrentPlayer().EntityData);
-            //CurrentPlayerDataStates.Add(currentPlayerDataCopy);
+            //Array.Resize(ref CurrentPlayerDataStates, CurrentPlayerDataStates.Length + 1);
+            //CurrentPlayerDataStates[^1] = CurrentPlayer().EntityData;
+            CurrentPlayerDataStates.Push(DeepCopyEntityData(CurrentPlayer().EntityData));
         }
 
         public void RevertCurrentPlayerData()
         {
             //Debug.Log("REVERT!");
-            Array.Resize(ref CurrentPlayerDataStates, CurrentPlayerDataStates.Length - 1);
-            CurrentPlayer().EntityData = CurrentPlayerDataStates[^1];
-            //CurrentPlayerDataStates.RemoveAt(CurrentPlayerDataStates.Count - 1);
+            //Array.Resize(ref CurrentPlayerDataStates, CurrentPlayerDataStates.Length - 1);
+            //CurrentPlayer().EntityData = CurrentPlayerDataStates[^1];
+            CurrentPlayerDataStates.Pop();
         }
 
         public void UpdateAveragePlayerLevel()
@@ -115,12 +110,6 @@ namespace Core
                 levelSum += Players[i].EntityData.Level;
             }
             AveragePlayerLevel = levelSum / Players.Length;
-        }
-
-        public void Add<T>(ref T[] array, T thing)
-        {
-            Array.Resize(ref array, array.Length + 1);
-            array[^1] = thing;
         }
 
         public List<int> GetAllEntitiesOccupyingNode(int nodeId)
@@ -183,6 +172,201 @@ namespace Core
             //    ps = Array.Find(Enemies, e => e.Id == entityId);
             //}
         }
+        #region Copy
+        public GameState DeepCopy()
+        {
+            // Shallow-copy all value types (int, float, bool, enums, ScriptableObject references)
+            GameState copy = this;
+
+            // TraveledNodeIds
+            copy.TraveledNodeIds = this.TraveledNodeIds != null
+                ? new List<int>(this.TraveledNodeIds)
+                : new List<int>();
+
+            // Entities
+            if (this.Players != null)
+            {
+                copy.Players = new PlayerState[this.Players.Length];
+                for (int i = 0; i < this.Players.Length; i++)
+                    copy.Players[i] = this.DeepCopyPlayerState(this.Players[i]);
+            }
+
+            if (this.Enemies != null)
+            {
+                copy.Enemies = new PlayerState[this.Enemies.Length];
+                for (int i = 0; i < this.Enemies.Length; i++)
+                    copy.Enemies[i] = (this.DeepCopyPlayerState(this.Enemies[i]));
+            }
+
+            // Board Node
+            if (this.BoardNodes != null)
+            {
+                copy.BoardNodes = new BoardNodeData[this.BoardNodes.Length];
+                for (int i = 0; i < this.BoardNodes.Length; i++)
+                    copy.BoardNodes[i] = this.DeepCopyBoardNodeData(this.BoardNodes[i]);
+            }
+
+            // 6. CurrentCombatInstance
+            copy.CurrentCombatInstance = this.DeepCopyCombatInstance(this.CurrentCombatInstance);
+
+            return copy;
+        }
+
+        private PlayerState DeepCopyPlayerState(PlayerState ps)
+        {
+            PlayerState copy = ps;
+            copy.EntityData = DeepCopyEntityData(ps.EntityData);
+
+            // CosmeticData lists
+            if (ps.CosmeticData.AttackActions is not null)
+                copy.CosmeticData.AttackActions = new List<Action>(ps.CosmeticData.AttackActions);
+            if (ps.CosmeticData.DefendActions is not null)
+                copy.CosmeticData.DefendActions = new List<Action>(ps.CosmeticData.DefendActions);
+            if (ps.CosmeticData.EntityPalette is not null)
+                copy.CosmeticData.EntityPalette = new List<Color>(ps.CosmeticData.EntityPalette);
+            if (ps.CosmeticData.BoatPalette is not null)
+                copy.CosmeticData.BoatPalette = new List<Color>(ps.CosmeticData.BoatPalette);
+
+            // EnemyData collections
+            if (ps.EnemyData.ActionWeights is not null)
+                copy.EnemyData.ActionWeights = (int[])ps.EnemyData.ActionWeights.Clone();
+            if (ps.EnemyData.LootPool is not null)
+                copy.EnemyData.LootPool = new List<ItemDrop>(ps.EnemyData.LootPool);
+
+            return copy;
+        }
+
+        private EntityData DeepCopyEntityData(EntityData ed)
+        {
+            EntityData copy = ed;
+
+            copy.Stamps = ed.Stamps != null ? (StampType[])ed.Stamps.Clone() : null;
+            copy.OwnedStrorefrontIds = ed.OwnedStrorefrontIds != null ? (int[])ed.OwnedStrorefrontIds.Clone() : null;
+
+            copy.Inventory = ed.Inventory != null ? new List<ItemStats>(ed.Inventory) : new List<ItemStats>();
+            copy.ActiveEffects = ed.ActiveEffects != null ? new List<ActiveEffect>(ed.ActiveEffects) : new List<ActiveEffect>();
+            copy.Statuses = ed.Statuses != null ? new List<Status>(ed.Statuses) : new List<Status>();
+
+            // Deep-copy class-type EntityBaseStats
+            if (ed.EntityStats != null)
+            {
+                copy.EntityStats = new EntityBaseStats();
+                for (int i = 0; i < (int)EntityBaseStats.DieTypes.Count; i++)
+                {
+                    if (ed.EntityStats.dieConfigs != null && i < ed.EntityStats.dieConfigs.Length && ed.EntityStats.dieConfigs[i] != null)
+                    {
+                        for (int f = 0; f < 6; f++)
+                            copy.EntityStats.dieConfigs[i].SetFace(f, ed.EntityStats.dieConfigs[i].GetFaceValue(f));
+                    }
+                }
+            }
+
+            // Deep-copy class-type EntityStatsModifiers
+            if (ed.CurrentStatsModifier != null)
+            {
+                copy.CurrentStatsModifier = DeepCopyStatsModifiers(ed.CurrentStatsModifier);
+            }
+
+            return copy;
+        }
+
+        private EntityStatsModifiers DeepCopyStatsModifiers(EntityStatsModifiers esm)
+        {
+            EntityStatsModifiers copy = new EntityStatsModifiers
+            {
+                canUseRelocate = esm.canUseRelocate,
+                canRenovateOnPass = esm.canRenovateOnPass,
+                canUseSpeedDie = esm.canUseSpeedDie,
+                redirectOnSpeedDie = esm.redirectOnSpeedDie,
+                canGreedOnKill = esm.canGreedOnKill,
+                canStealOnPassBy = esm.canStealOnPassBy,
+                canInitiateCombatOnPassBy = esm.canInitiateCombatOnPassBy,
+                canStopOnStoreOnPassBy = esm.canStopOnStoreOnPassBy,
+
+                deathLossRatio = esm.deathLossRatio,
+                rollModifier = esm.rollModifier,
+                interestRate = esm.interestRate,
+                storeLevelMultModifier = esm.storeLevelMultModifier,
+
+                movementFlatModifier = esm.movementFlatModifier,
+                movementMultModifier = esm.movementMultModifier,
+                movementTempoScale = esm.movementTempoScale,
+
+                strongMultModifier = esm.strongMultModifier,
+                neutralMultModifier = esm.neutralMultModifier,
+                resistMultModifier = esm.resistMultModifier,
+                strongDefRollShred = esm.strongDefRollShred,
+                neutralDefRollShred = esm.neutralDefRollShred,
+                resistDefRollShred = esm.resistDefRollShred,
+
+                defenseModifier = esm.defenseModifier,
+                lifestealMult = esm.lifestealMult,
+                healthRegen = esm.healthRegen,
+                maxHealthFlatModifier = esm.maxHealthFlatModifier,
+                maxHealthMultModifier = esm.maxHealthMultModifier,
+
+                warpDestinationId = esm.warpDestinationId,
+                warpMode = esm.warpMode
+            };
+
+            if (esm.dieModifiers != null)
+            {
+                for (int i = 0; i < copy.dieModifiers.Length && i < esm.dieModifiers.Length; i++)
+                {
+                    if (esm.dieModifiers[i] != null)
+                    {
+                        copy.dieModifiers[i] = new DieModifier
+                        {
+                            finalResultAtkFlatModifier = esm.dieModifiers[i].finalResultAtkFlatModifier,
+                            finalResultDefFlatModifier = esm.dieModifiers[i].finalResultDefFlatModifier,
+                            finalResultAtkMultModifier = esm.dieModifiers[i].finalResultAtkMultModifier
+                        };
+                    }
+                }
+            }
+
+            return copy;
+        }
+
+        private BoardNodeData DeepCopyBoardNodeData(BoardNodeData bnd)
+        {
+            BoardNodeData copy = bnd;
+            if (bnd.StorefrontData.Storestock != null)
+                copy.StorefrontData.Storestock = (ItemStats[])bnd.StorefrontData.Storestock.Clone();
+            return copy;
+        }
+
+        private CombatInstance DeepCopyCombatInstance(CombatInstance ci)
+        {
+            CombatInstance copy = ci;
+
+            copy.CombatSequenceDatas = ci.CombatSequenceDatas != null
+                ? new List<CombatInstance.CombatSequenceData>(ci.CombatSequenceDatas)
+                : new List<CombatInstance.CombatSequenceData>();
+
+            if (ci.Teams != null)
+            {
+                copy.Teams = new CombatInstance.TeamSide[ci.Teams.Length];
+                for (int i = 0; i < ci.Teams.Length; i++)
+                {
+                    copy.Teams[i] = ci.Teams[i];
+                    if (ci.Teams[i].Fighters != null)
+                    {
+                        copy.Teams[i].Fighters = new FighterState[ci.Teams[i].Fighters.Length];
+                        for (int f = 0; f < ci.Teams[i].Fighters.Length; f++)
+                        {
+                            FighterState fs = ci.Teams[i].Fighters[f];
+                            if (fs.CombatDieRolls != null)
+                                fs.CombatDieRolls = (FighterState.CombatDieRoll[])fs.CombatDieRolls.Clone();
+                            copy.Teams[i].Fighters[f] = fs;
+                        }
+                    }
+                }
+            }
+
+            return copy;
+        }
+        #endregion
     }
 
     #region Combat
@@ -213,7 +397,7 @@ namespace Core
         public CombatInstance(int nodeId, List<PlayerState> leftEntities, List<PlayerState> rightEntities)
         {
             NodeId = nodeId;
-            CombatPhase = CombatPhase.None;
+            CombatPhase = CombatPhase.EnterCombat;
             ExpectedPhase = CombatPhase.None;
 
             NumberOfPlayers = 0;
@@ -484,21 +668,18 @@ namespace Core
     }
     #endregion Combat
 
-    public interface IEntityState
-    {
-        EntityData EntityData { get; set; }
-    }
-
     [System.Serializable]
     public struct PlayerState // : IEntityState
     {
         public string PlayerName;
-        public int Id;  
+        public int OwnerClientId; // -1 for non-players
+        public int Id;
         public EntityData EntityData; // { get; set; }
         public CosmeticData CosmeticData; // { get; set; }
         public EnemyData EnemyData; // { get; set; 
-        public PlayerState(PlayerState ps)
+        public PlayerState(PlayerState ps) // Enemy
         {
+            OwnerClientId = ps.OwnerClientId;
             Id = ps.Id;
             PlayerName = ps.PlayerName;
             EntityData = new EntityData(ps.EntityData);
@@ -520,8 +701,9 @@ namespace Core
             EnemyData = new();
         }
         */
-        public PlayerState(int id, PlayerCosmeticManager pcm)
+        public PlayerState(int clientId, int id, PlayerCosmeticManager pcm)
         {
+            OwnerClientId = clientId;
             Id = id;
             PlayerName = pcm.playerName;
             EntityData = new EntityData(id, pcm);
@@ -660,18 +842,6 @@ namespace Core
         public ItemStats Item;
         public int Weight;
     }
-
-    //[System.Serializable]
-    //public struct EnemyState : IEntityState
-    //{
-    //    // May need a different Name indicator bc its name should be based on the local language
-    //    // Name is different between clients!!!
-    //    //public bool isEnemy;
-    //    public int favoredAttack;
-    //    public float spawnRarityModifier;
-
-    //    public EntityData EntityData { get; set; }
-    //}
 
     // Change into a class instead of struct?
     [System.Serializable]
@@ -1088,14 +1258,6 @@ namespace Core
         CPU,
         Enemy
     }
-}
 
-namespace Core
-{
-    public class GameStateSync : SyncBase, ICustomSync
-    {
-
-
-        public object GetSerializedType() => typeof(GameState);
-    }
+    //
 }

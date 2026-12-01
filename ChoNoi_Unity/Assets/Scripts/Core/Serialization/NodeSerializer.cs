@@ -25,7 +25,7 @@ namespace Core
             writer.WriteNearbyNodeData(value.SouthNode);
             writer.WriteNearbyNodeData(value.WestNode);
 
-            // Conditional Type-Specific Data (Saves ~30+ bytes on non-store/non-stamp tiles)
+            // Conditional Type-Specific Data
             if (value.Type is NodeType.Storefront)
             {
                 writer.WriteStorefrontData(value.StorefrontData);

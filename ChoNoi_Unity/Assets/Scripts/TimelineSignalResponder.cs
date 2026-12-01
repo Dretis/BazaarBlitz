@@ -102,9 +102,11 @@ public class TimelineSignalResponder : MonoBehaviour
             Debug.Log($"TimelineSignalResponder | IncidentHappening");
 
             if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.Inventory && 
-                gameState.NewState.UsedItem is not null)
+                gameState.NewState.UsedItem != null)
             {
-                PlayUseItemCutscene(gameState.NewState.UsedItem);
+                //var usedItem = ItemStatsDatabase.GetItem(gameState.NewState.UsedItemId);
+                var usedItem = gameState.NewState.UsedItem;
+                PlayUseItemCutscene(usedItem);
             }
 
             if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.BuildingStore)

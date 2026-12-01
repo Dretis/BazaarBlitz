@@ -8,13 +8,14 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Analytics;
 using UnityEngine.Localization.Components;
 using UnityEngine.Localization.SmartFormat.PersistentVariables;
 
 
 public class UICurrentTurnOverlayManager : MonoBehaviour
 {
-    public GameStateEventChannelSO _gameStateEvent;
+    [SerializeField] private GameStateEventChannelSO _gameStateEvent;
 
     private Coroutine _oldNextPlayerGo;
     private MotionHandle _goTurnMotion;
@@ -25,7 +26,7 @@ public class UICurrentTurnOverlayManager : MonoBehaviour
 
     [Header("UI Elements")]
     [SerializeField] private TextMeshProUGUI turnRoundIndicator; // move to UICurrentTurnOverlayManager
-
+    
     private void OnEnable()
     {
         _gameStateEvent.OnEventRaised += UpdateUIFromGameState;

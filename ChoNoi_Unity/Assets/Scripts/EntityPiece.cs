@@ -64,8 +64,8 @@ public class EntityPiece : MonoBehaviour
     public int storestockTotal = 0;
 
     [Header("Overworld Info")]
-    public int movementTotal;
-    public int movementLeft;
+    //public int movementTotal;
+    //public int movementLeft;
 
     public MapNode occupiedNode; // Node player is currently on
     public MapNode occupiedNodeCopy; // Node player's initial node at the start of the turn
@@ -205,6 +205,7 @@ public class EntityPiece : MonoBehaviour
             {
 
             }
+            //if (prevPlayer.OccupiedNodeId != newPlayer.OccupiedNodeId)
             if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.MoveAround)
             {
                 MoveEntityToNode(gameState.NewState.Players[id].EntityData);

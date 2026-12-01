@@ -154,7 +154,7 @@ public class Stamp : MapNode
     public override string GetTileTypeString()
     {
         (tileTypeString["COLOR"] as StringVariable).Value = GetLocalizedStampColor();
-        //(tileTypeString["HEX_COLOR"] as StringVariable).Value = stampColor.ToHexString();
+        //(tileTypeString["HEX_COLOR"] as StringVariable) = stampColor.ToHexString();
 
         //SetupLocalVariableStampColor(tileTypeString);
         //SetupLocalVariableHexColor(tileTypeString);
@@ -181,19 +181,19 @@ public class Stamp : MapNode
     private void SetupLocalVariableStampColor(LocalizedString ls)
     {
         var variable = ls["COLOR"] as StringVariable;
-        Debug.Log($"The COLOR value is {variable.Value}");
+        Debug.Log($"The COLOR value is {variable}");
         variable.Value = GetLocalizedStampColor();
 
-        Debug.Log($"The COLOR value now is {variable.Value}");
+        Debug.Log($"The COLOR value now is {variable}");
     }
 
     private void SetupLocalVariableHexColor(LocalizedString ls)
     {
         var variable = ls["HEX_COLOR"] as StringVariable;
-        Debug.Log($"The HEX_COLOR value is {variable.Value}");
+        Debug.Log($"The HEX_COLOR value is {variable}");
         variable.Value = stampColor.ToHexString();
 
-        Debug.Log($"The HEX_COLOR value now is {variable.Value}");
+        Debug.Log($"The HEX_COLOR value now is {variable}");
     }
     #endregion Localization Hover Info
 }

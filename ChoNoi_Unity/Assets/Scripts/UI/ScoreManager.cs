@@ -14,6 +14,7 @@ using Core;
 public class ScoreManager : MonoBehaviour
 {
     private GameplayTest _gameplayTest;
+    private bool _hasInitialized;
     [SerializeField] private PlayerState[] _players;
     [SerializeField] private GameStateEventChannelSO _gameStateEvent;
     [Space]
@@ -126,6 +127,16 @@ public class ScoreManager : MonoBehaviour
     }
     private void UpdateUIFromGameState(FrameGameState gameState)
     {
+        // Safety guard: ignore empty states if Raised prematurely
+        if (gameState.NewState.Players == null || gameState.NewState.Players.Length == 0) return;
+
+        // One-time setup on the very first valid GameState
+        if (!_hasInitialized)
+        {
+            Initialize(gameState.NewState);
+            _hasInitialized = true;
+        }
+
         if (gameState.DidChangePhases())
         {
             //UpdateScoreForPlayer(gameState.NewState.CurrPlayerId);
@@ -211,20 +222,19 @@ public class ScoreManager : MonoBehaviour
         }
     }
 
-    public void Initialize(ref PlayerState[] ps, GameplayTest gt)
+    public void Initialize(GameState state)
     {
-        _players = ps;
-        _gameplayTest = gt;
+        //_players = ps;
+        //_gameplayTest = gt;
 
-        for (int i = 0; i < _players.Length; i++)
+        for (int i = 0; i < state.Players.Length; i++)
         {
-            //Debug.Log($"i={i} | {players[i].name}");
-            playerScoreHandlers[i].AssignPlayerToScore(_players[i]);
+            playerScoreHandlers[i].AssignPlayerToScore(state.Players[i]);
             playerScoreHandlers[i].InitialScoreSetup();
             playerScoreHandlers[i].ToggleCurrentPlayerEffect(false);
         }
 
-        for (int i = 4; i > gt.currentRuleset.NumberOfPlayers; i--)
+        for (int i = 4; i > state.Players.Length; i--)
         {
             Debug.Log($"playerScoreHandlers[^1] = {playerScoreHandlers[^1]}");
             //playerUnits.Remove(playerUnits[^1]);

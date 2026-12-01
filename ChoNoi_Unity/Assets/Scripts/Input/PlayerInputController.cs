@@ -9,17 +9,14 @@ using UnityEngine.InputSystem.XInput;
 using UnityEngine.InputSystem.DualShock;
 using static GameplayTest;
 using UnityEngine.InputSystem.Switch;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
 
-public class PlayerInputController : MonoBehaviour
+public class PlayerInputController : NetworkBehaviour
 {
-    public enum CurrentDevice
-    {
-        Keyboard,
-        Xbox,
-        PS,
-        Switch
-    }
-
+    public readonly SyncVar<int> SourcePlayerId = new(-1);
+    [Space]
+    [SerializeField] private bool _lockInputUntilNextSync;
     [SerializeField] private string _inputActionString; // just for debugging
     [SerializeField] private bool _inputIsActive; // just for debugging
     //[SerializeField] private string _inputActionString; // just for debugging
@@ -29,53 +26,32 @@ public class PlayerInputController : MonoBehaviour
     public PlayerInput PlayerInput => playerInput;
 
     [SerializeField] private CurrentDevice device;
-    //[SerializeField] private EntityPiece currentPlayer;
     [SerializeField] private EntityPiece assignedPlayer;
     [SerializeField] private PlayerInput playerInput;
     [SerializeField] private GameplayTest.GamePhase previousGamePhase = GamePhase.InitialTurnMenu;
 
     [SerializeField] private InputActionMap currActionMap;
-
+    public enum CurrentDevice
+    {
+        Keyboard,
+        Xbox,
+        PS,
+        Switch
+    }
     [Header("Broadcast on Event Channels")]
-    //public VoidEventChannelSO m_EnableFreeview; // also listening
-    //public VoidEventChannelSO m_DisableFreeview;
-    public Vector2EventChannelSO m_TryExamineTile;
+
     public Vector2EventChannelSO m_FreeviewReticleMove;
 
-    public PlayerEventChannelSO m_DiceRollUndo;
-    public PlayerEventChannelSO m_DiceRollPrep;
-    public PlayerEventChannelSO m_TryDiceRollPrep;
-    public IntEventChannelSO m_ChangeToMoveDie;
-
-    public VoidEventChannelSO m_DiceRolled;
-    public IntEventChannelSO m_RollForMovement;
-    public PlayerEventChannelSO m_OpenInventory;
-
-    public PlayerEventChannelSO m_TryBuildStore;
-    //public PlayerEventChannelSO m_BuildStore; 
-    //public PlayerEventChannelSO m_FinishStockingStore;
-    public VoidEventChannelSO m_BackRenovateStore;
-    //public NodeEventChannelSO m_RestockStore; // also listening
-
-    //public VoidEventChannelSO m_ExitInventory; // also listening
     public VoidEventChannelSO m_ExitLevelUp;
     public VoidEventChannelSO m_ExitBlessingsTree;
 
     public VoidEventChannelSO m_HoldPlayerInfo;
     public VoidEventChannelSO m_ReleasePlayerInfo;
 
-    public PlayerEventChannelSO m_BuyFromVendor;
-    public VoidEventChannelSO m_ExitVendor;
-
-    public EntityIntEventChannelSO m_PlayerActionSelected;
-    public PlayerEventChannelSO m_CombatDiceRolled;
 
     public VoidEventChannelSO m_ReturnToMainMenu; // also listening
 
     [Header("Listen on Event Channels")]
-    public PlayerEventChannelSO m_AssignPlayerToController;
-    //public PlayerEventChannelSO m_NextPlayerTurn;
-    [Space]
     // Store-based Event Channels
     public PlayerEventChannelSO m_ConfirmBuildStore;
     //public VoidEventChannelSO m_CancelBuildStore;
@@ -104,11 +80,39 @@ public class PlayerInputController : MonoBehaviour
     public PlayerEventChannelSO m_EnterStatAllocation;
     public PlayerEventChannelSO m_EnterBlessingsTree;
 
-    public EntityActionEventChannelSO m_BothActionsSelected;
-    public PlayerEventChannelSO m_SwapPhase;
+    //public EntityActionEventChannelSO m_BothActionsSelected;
+    //public PlayerEventChannelSO m_SwapPhase;
     //public PlayerEventChannelSO m_CombatDiceRolled;
 
     public PlayerEventChannelSO m_PlayerWon;
+
+    public override void OnStartClient()
+    {
+        base.OnStartClient();
+
+        //_gameplayTest = FindFirstObjectByType<GameplayTest>();
+
+        if (!IsOwner)
+        {
+            playerInput.enabled = false;
+        }
+    }
+    private bool CanCurrentlyAct()
+    {
+        if (!IsOwner || _gameplayTest == null || _lockInputUntilNextSync) return false;
+        else return true;
+    }
+
+    private void SendCommand(GameCommand cmd)
+    {
+        if (!CanCurrentlyAct()) return;
+
+        //_lockInputUntilNextSync = true;
+        cmd.SourcePlayerId = SourcePlayerId.Value;
+        //cmd.PlayerSlotId = PlayerSlotId;
+
+        _gameplayTest.RequestQueueCommandServerRpc(cmd);
+    }
 
     public void Initialize(PlayerState ps, GameplayTest gt)
     {
@@ -170,7 +174,7 @@ public class PlayerInputController : MonoBehaviour
         m_EnteredCombatScene.OnEventRaised += OnEnteredCombatScene;
         m_InitiateCombatOnPassBy.OnEventRaised += OnInitiateCombatOnPassBy;
 
-        m_AssignPlayerToController.OnEventRaised += OnAssignPlayerToController;
+        //m_AssignPlayerToController.OnEventRaised += OnAssignPlayerToController;
 
         m_EnterLevelUp.OnEventRaised += OnEnterLevelUp;
         m_ExitLevelUp.OnEventRaised += OnExitLevelUp;
@@ -178,8 +182,8 @@ public class PlayerInputController : MonoBehaviour
         //m_ExitInventory.OnEventRaised += OnExitInventory;
         m_FullInventory.OnEventRaised += OnFullInventory;
 
-        m_BothActionsSelected.OnEventRaised += OnBothActionsSelected;
-        m_SwapPhase.OnEventRaised += OnSwapPhase;
+        //m_BothActionsSelected.OnEventRaised += OnBothActionsSelected;
+        //m_SwapPhase.OnEventRaised += OnSwapPhase;
         
         m_PlayerWon.OnEventRaised += OnPlayerWon;
         m_ReturnToMainMenu.OnEventRaised += OnReturnToMainMenu;
@@ -218,7 +222,7 @@ public class PlayerInputController : MonoBehaviour
         m_EnteredCombatScene.OnEventRaised -= OnEnteredCombatScene;
         m_InitiateCombatOnPassBy.OnEventRaised -= OnInitiateCombatOnPassBy;
 
-        m_AssignPlayerToController.OnEventRaised -= OnAssignPlayerToController;
+        //m_AssignPlayerToController.OnEventRaised -= OnAssignPlayerToController;
 
         m_EnterLevelUp.OnEventRaised -= OnEnterLevelUp;
         m_ExitLevelUp.OnEventRaised -= OnExitLevelUp;
@@ -226,8 +230,8 @@ public class PlayerInputController : MonoBehaviour
         //m_ExitInventory.OnEventRaised -= OnExitInventory;
         m_FullInventory.OnEventRaised -= OnFullInventory;
 
-        m_BothActionsSelected.OnEventRaised -= OnBothActionsSelected;
-        m_SwapPhase.OnEventRaised -= OnSwapPhase;
+        //m_BothActionsSelected.OnEventRaised -= OnBothActionsSelected;
+        //m_SwapPhase.OnEventRaised -= OnSwapPhase;
 
         m_PlayerWon.OnEventRaised -= OnPlayerWon;
         m_ReturnToMainMenu.OnEventRaised -= OnReturnToMainMenu;
@@ -236,11 +240,11 @@ public class PlayerInputController : MonoBehaviour
     #region 'Inital Turn Menu' Action Map
     private void OnView()
     {
+        //if (!CanCurrentlyAct()) return;
         Debug.Log("View pressed as message");
-        previousGamePhase = GamePhase.InitialTurnMenu;
-        //m_EnableFreeview.RaiseEvent();
-        _gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.View));
-        //FreeviewEnabled(GamePhase.InitialTurnMenu);
+        //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.View));
+        //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.View));
+        SendCommand(GameCommand.ITM_View());
     }
 
     private void OnRoll()
@@ -249,7 +253,9 @@ public class PlayerInputController : MonoBehaviour
         Debug.Log("Roll pressed as message");
         previousGamePhase = GamePhase.InitialTurnMenu;
 
-        _gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Roll));
+        //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Roll));
+        //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.Roll));
+        SendCommand(GameCommand.ITM_Move());
 
         //_gameplayTest.QueueCommand(new GameCommand(GameCommandType.InitialTurnMenuRollMoveDie));
         //SwitchActionMap(GamePhase.RollDice);
@@ -257,59 +263,22 @@ public class PlayerInputController : MonoBehaviour
 
     private void OnInv()
     {
+        //if (!CanCurrentlyAct()) return;
         Debug.Log("Inv pressed as message");
 
-        _gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Inv));
-
-        //if (!GameplayTest.instance.playerUsedItem)
-        //{
-        //    var p = GameplayTest.instance.currentPlayer;
-
-        //    playerInput.uiInputModule = FindObjectOfType<InputSystemUIInputModule>();
-        //    playerInput.uiInputModule.actionsAsset = playerInput.actions;
-
-        //    previousGamePhase = GamePhase.InitialTurnMenu;
-
-        //    SwitchActionMap(GamePhase.Inventory);
-        //    m_OpenInventory.RaiseEvent(p);
-        //}
-        //else
-        //{
-        //    // play some nuh-uh sound
-        //}
+        //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Inv));
+        //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.Inv));
+        SendCommand(GameCommand.ITM_Inv());
     }
 
     private void OnBuild()
     {
+        if (!CanCurrentlyAct()) return;
         Debug.Log("Build presed");
 
-        _gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Build));
-
-        //var p = GameplayTest.instance.currentPlayer;
-        //if (p.occupiedNode.tag == "Encounter"
-        //    && p.storeCount < GameplayTest.instance.currentRuleset.storeLimit
-        //    && !p.currentStates.Contains(EntityPiece.State.Fighting))
-        //{
-        //    playerInput.uiInputModule = FindObjectOfType<InputSystemUIInputModule>();
-        //    playerInput.uiInputModule.actionsAsset = playerInput.actions;
-
-        //    previousGamePhase = GamePhase.InitialTurnMenu;
-
-        //    m_TryBuildStore.RaiseEvent(p);
-        //    SwitchActionMap(GamePhase.BuildingStore);
-        //    //Debug.Log("Built a store");
-        //    // Build a store in the current tile
-        //    //m_BuildStore.RaiseEvent(currentPlayer);
-        //    //m_RestockStore.RaiseEvent(currentPlayer.occupiedNode);
-        //    //SwitchActionMap(GamePhase.StockStore);
-
-        //}
-        //else
-        //{
-        //    Debug.Log("Can't build store");
-        //    // Give some notification/play some nuh-uh sound
-        //}
-
+        //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Build));
+        //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.Build));
+        SendCommand(GameCommand.ITM_Build());
     }
 
     // This function is used in the following Action Maps (Moving, Freeview, UI)
@@ -332,16 +301,21 @@ public class PlayerInputController : MonoBehaviour
     # region 'UI' Action Map
     private void OnNavigate(InputValue value)
     {
+        if (!CanCurrentlyAct()) return;
         Debug.Log($"Player ID: {playerInput.playerIndex} - PS ID: {_playerState.Id} | UI Action Map | Navigating... | {value.Get()}");
     }
     
     private void OnSubmit()
     {
+        if (!CanCurrentlyAct()) return;
         Debug.Log($"Player ID: {playerInput.playerIndex} - PS ID: {_playerState.Id} | UI Action Map | Submiting...");
     }
     private void OnCancel()
     {
-        _gameplayTest.QueueCommand(new UICancelCommand());
+        if (!CanCurrentlyAct()) return;
+        //_gameplayTest.QueueCommand(new UICancelCommand());
+        //SendCommand(new UICancelCommand(SourcePlayerId.Value));
+        SendCommand(GameCommand.UI_Cancel());
 
         // Not in a game session
         //if (GameplayTest.instance == null) return;
@@ -376,8 +350,11 @@ public class PlayerInputController : MonoBehaviour
     #region 'Moving' Action Map
     private void OnMove(InputValue value)
     {
+        if (!CanCurrentlyAct()) return;
         var direction = value.Get<Vector2>();
-        _gameplayTest.QueueCommand(new MovingCommand(direction));
+        //_gameplayTest.QueueCommand(new MovingCommand(PlayerSlotId, direction));
+        //SendCommand(new MovingCommand(SourcePlayerId.Value, direction));
+        SendCommand(GameCommand.Moving_Move(direction));
 
         //var gp = GameplayTest.instance;
         //var p = GameplayTest.instance.currentPlayer;
@@ -422,17 +399,20 @@ public class PlayerInputController : MonoBehaviour
 
     private void OnToggleFreeview()
     {
+        if (!CanCurrentlyAct()) return;
         //previousGamePhase = GamePhase.PickDirection;
         //m_EnableFreeview.RaiseEvent();
 
-        _gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Inv));
-        //_gameplayTest.QueueCommand(new GenericCommand());
+        //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Inv));
+        //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.View));
+        SendCommand(GameCommand.ITM_View());
     }
     #endregion
 
     #region 'Freeview' Action Map
     private void OnFreeviewMove(InputValue value)
     {
+        if (!CanCurrentlyAct()) return;
         var freeviewMoveInput = value.Get<Vector2>();
         m_FreeviewReticleMove.RaiseEvent(freeviewMoveInput);
 
@@ -442,18 +422,22 @@ public class PlayerInputController : MonoBehaviour
 
     private void OnFreeviewExamine()
     {
+        if (!CanCurrentlyAct()) return;
         //m_TryExamineTile.RaiseEvent(GameObject.Find("Freeview Reticle").transform.position); //change this code later
         //if (GameplayTest.instance.phase == GamePhase.RaycastTargetSelection)
         //{
         //    GameplayTest.instance.OnSelectRaycastTarget();
         //}
 
-        _gameplayTest.QueueCommand(new FreeviewExamineCommand());
+        SendCommand(GameCommand.Freeview_Examine());
+        //_gameplayTest.QueueCommand(new FreeviewExamineCommand());
     }
 
     private void OnFreeviewExit()
     {
-        _gameplayTest.QueueCommand(new FreeviewExitCommand());
+        if (!CanCurrentlyAct()) return;
+        SendCommand(GameCommand.Freeview_Exit());
+        //_gameplayTest.QueueCommand(new FreeviewExitCommand());
         //if (previousGamePhase == GamePhase.PreStockStore)
         //{
         //    m_BackRenovateStore.RaiseEvent();
@@ -466,7 +450,9 @@ public class PlayerInputController : MonoBehaviour
     #region 'Confirmation' Action Map
     private void OnYes()
     {
-        _gameplayTest.QueueCommand(new ConfirmationYesCommand());
+        if (!CanCurrentlyAct()) return;
+        //_gameplayTest.QueueCommand(new ConfirmationYesCommand());
+        SendCommand(GameCommand.Confirmation_Yes());
 
         //switch (GameplayTest.instance.phase)
         //{
@@ -495,7 +481,8 @@ public class PlayerInputController : MonoBehaviour
 
     private void OnNo()
     {
-        _gameplayTest.QueueCommand(new ConfirmationNoCommand());
+        if (!CanCurrentlyAct()) return;
+        SendCommand(GameCommand.Confirmation_No());
 
         //switch (GameplayTest.instance.phase)
         //{
@@ -523,7 +510,9 @@ public class PlayerInputController : MonoBehaviour
 
     private void OnChange()
     {
-        _gameplayTest.QueueCommand(new ConfirmationChangeCommand());
+        if (!CanCurrentlyAct()) return;
+        SendCommand(GameCommand.Confirmation_Change());
+        //_gameplayTest.QueueCommand(new ConfirmationChangeCommand());
 
         //switch (GameplayTest.instance.phase)
         //{
@@ -551,30 +540,35 @@ public class PlayerInputController : MonoBehaviour
     #region 'Combat' Action Map
     private void OnUpAction()
     {
+        if (!CanCurrentlyAct()) return;
         //if()
         Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {_playerState.Id}| " + "P1 Up action pressed");
         //m_PlayerActionSelected.RaiseEvent(assignedPlayer, 1);
         TryRumbling(0.5f, .25f, .15f);
-        //sendAction(true, 1); // Player 1 second element (melee)
-        _gameplayTest.QueueCommand(new CombatActionCommand(0, _playerState.Id));
+        SendCommand(GameCommand.CombatAction(0));
+        //_gameplayTest.QueueCommand(new CombatActionCommand(PlayerSlotId, 0, _playerState.Id));
     }
 
     private void OnRightAction()
     {
+        if (!CanCurrentlyAct()) return;
         Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {_playerState.Id}| " + "P1 Right action pressed");
         //m_PlayerActionSelected.RaiseEvent(assignedPlayer, 0);
         TryRumbling(0.5f, .25f, .15f);
-        //sendAction(true, 0); // Player 1 first element (gun)
-        _gameplayTest.QueueCommand(new CombatActionCommand(1, _playerState.Id));
+        SendCommand(GameCommand.CombatAction(1));
+        //_gameplayTest.QueueCommand(new CombatActionCommand(1, _playerState.Id));
+
     }
 
     private void OnDownAction()
     {
+        if (!CanCurrentlyAct()) return;
         Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {_playerState.Id}| " + "P1 Down action pressed");
         //m_PlayerActionSelected.RaiseEvent(assignedPlayer, 2);
         TryRumbling(0.5f, .25f, .15f);
-        //sendAction(true, 2); // Player 1 first element (magic)
-        _gameplayTest.QueueCommand(new CombatActionCommand(2, _playerState.Id));
+        SendCommand(GameCommand.CombatAction(2));
+        //_gameplayTest.QueueCommand(new CombatActionCommand(2, _playerState.Id));
+
     }
     /*
     private void OnUpActionP2()
@@ -603,39 +597,14 @@ public class PlayerInputController : MonoBehaviour
     #region 'Combat Roll' Action Map
     private void OnCombatRoll()
     {
+        if (!CanCurrentlyAct()) return;
         Debug.Log("CONFIG[" + playerInput.playerIndex + "] | " + " Combat Roll Pressed!");
-        m_CombatDiceRolled.RaiseEvent(assignedPlayer);
+        //m_CombatDiceRolled.RaiseEvent(assignedPlayer);
         //playerInput.currentActionMap.Disable();
         TryRumbling(0.5f, .25f, .15f);
 
-        _gameplayTest.QueueCommand(new CombatRollCommand(_playerState.Id));
-    }
-
-    // This is not apart of the action map but its an event func
-    private void OnBothActionsSelected(EntityPiece entity, Action action)
-    {
-        if (entity != assignedPlayer) return;
-        //if (!playerInput.inputIsActive) return;
-
-        // shitter switch action map w/o the phase change
-        playerInput.currentActionMap.Disable();
-        playerInput.SwitchCurrentActionMap("Combat Roll");
-
-        playerInput.currentActionMap.Enable();
-        currActionMap = playerInput.currentActionMap;
-    }
-
-    private void OnSwapPhase(EntityPiece entity)
-    {
-        //if (entity != assignedPlayer) return;
-        if (!(assignedPlayer == CombatManager.Instance.attacker
-            || assignedPlayer == CombatManager.Instance.defender))
-            return;
-
-        //playerInput.currentActionMap.Disable();
-        playerInput.SwitchCurrentActionMap("Combat");
-        playerInput.currentActionMap.Enable();
-        currActionMap = playerInput.currentActionMap;
+        SendCommand(GameCommand.CombatRoll());
+        //_gameplayTest.QueueCommand(new CombatRollCommand(PlayerSlotId));
     }
 
     #endregion
@@ -843,49 +812,6 @@ public class PlayerInputController : MonoBehaviour
         _inputActionString = $"Player [{playerInput.playerIndex}] - {playerInput.currentActionMap}";
         //Debug.Log($"currActionMap | {currActionMap}");
     }
-    /*
-    public void SwitchActionMapCombat(CombatPhase phase)
-    {
-        var desiredActionMapName = phase switch
-        {
-            //CombatPhase.None => "Combat",
-            CombatPhase.EnterCombat => "Combat",
-            CombatPhase.ActionSelect => "Combat", // Idling
-            //CombatPhase.ActionReveal => "Combat",
-            CombatPhase.RollDie => "Combat Roll",
-
-            //CombatPhase.ProcessCalculation => "Combat",
-
-            //CombatPhase.PlayOutCombat => "Inactive",
-            //CombatPhase.DecideOutcome => "Combat",
-            CombatPhase.SwapFighterPhase => "Combat",
-
-            CombatPhase.Results => "Inactive", // Victory or Stalemate | 1v2 = HighFive/Backstab
-            CombatPhase.ExitCombat => "Inactive",
-            _ => String.Empty
-        };
-
-        if (!playerInput.inputIsActive) return;
-
-        if (desiredActionMapName == String.Empty)
-        {
-            return;
-        }
-
-        if (desiredActionMapName == playerInput.currentActionMap.name)
-        {
-            return;
-        }
-
-        playerInput.currentActionMap.Disable();
-        playerInput.SwitchCurrentActionMap(desiredActionMapName);
-        playerInput.currentActionMap.Enable();
-        currActionMap = playerInput.currentActionMap;
-
-        Debug.Log($"Player [{playerInput.playerIndex}] | {playerInput.currentActionMap}");
-        //Debug.Log($"currActionMap | {currActionMap}");
-    }
-    */
 
     // change this function later
     public void SetCurrentPlayer(int id)
@@ -1134,7 +1060,7 @@ public class PlayerInputController : MonoBehaviour
             SwitchActionMap(GamePhase.CombatTime);
         }
     }
-
+    /*
     private void OnAssignPlayerToController(EntityPiece entity)
     {
         //assign entitypiece to the controller w/ the same ID
@@ -1162,38 +1088,7 @@ public class PlayerInputController : MonoBehaviour
             assignedPlayer.pBoatLoader.SetInspectorPalette(boatPal);
         }
     }
-
-    // REWRITE
-    public void AssignPlayerToController(EntityPiece entity)
-    {
-        //assign entitypiece to the controller w/ the same ID
-        if (entity.id == playerInput.playerIndex)
-        {
-            assignedPlayer = entity; // This should never change after this
-
-            var playerCosmeticManager = GetComponent<PlayerCosmeticManager>();
-
-            if(TryGetComponent<PlayerCosmeticManager>(out PlayerCosmeticManager pcs))
-            {
-                var colorPal = new List<Color>(playerCosmeticManager.baggieColorPalette);
-                var boatPal = new List<Color>(playerCosmeticManager.boatColorPalette);
-
-                assignedPlayer.entityName = playerCosmeticManager.playerName;
-                assignedPlayer.playerColor = playerCosmeticManager.playerColor;
-
-                assignedPlayer.gameObject.GetComponent<PlayerPaletteLoader>().SetInspectorPalette(colorPal);
-                assignedPlayer.dustCloud.GetComponent<PlayerPaletteLoader>().SetInspectorPalette(colorPal);
-
-                // Boat Colors
-                assignedPlayer.pBoatLoader.SetInspectorPalette(boatPal);
-            }
-            else
-            {
-                Debug.Log("No PlayerCosmeticManager detected in PlayerInputController.");
-            }
-        }
-    }
-
+    */
     //
     private void OnControlsChanged()
     {

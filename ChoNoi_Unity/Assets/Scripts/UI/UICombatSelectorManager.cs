@@ -50,7 +50,7 @@ public class UICombatSelectorManager : MonoBehaviour
         {
             if (gameState.NewState.GamePhase is GameplayTest.GamePhase.CombatSelector)
             {
-                //OnLandOnMutipleEntities(gameState.NewState.CurrentPlayer.OccupiedNode.playersOccupied);
+                //OnLandOnMutipleEntities(gameState.NewState.CurrentPlayer().OccupiedNode.playersOccupied);
             }
         }
     }

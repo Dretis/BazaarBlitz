@@ -39,8 +39,6 @@ namespace Core
             //Debug.Log($"Cutscene | TimeRemaining: {_playableDirector.playableAsset.duration - _playableDirector.time}s");
             return PlayableDirector.playableAsset.duration - PlayableDirector.time;
         }
-
-        public ICommand CommandsToRun();
     }
 
     public struct UseItemCutscene : ICutscene
@@ -54,10 +52,6 @@ namespace Core
             PlayableDirector = pd;
         }
 
-        public ICommand CommandsToRun()
-        {
-            throw new System.NotImplementedException();
-        }
     }
     
     public struct BuildStoreCutscene : ICutscene
@@ -69,9 +63,5 @@ namespace Core
             PlayableDirector = pd;
         }
 
-        public ICommand CommandsToRun()
-        {
-            throw new System.NotImplementedException();
-        }
     }
 }

@@ -16,7 +16,7 @@ public static class ItemStatsDatabase
             //Debug.Log($"I HAVE {item.name} with ID: {item.Id}");
             if (!_items.ContainsKey(item.Id))
             {
-                Debug.Log($"Adding {item.name} with ID: {item.Id}");
+                //Debug.Log($"Adding {item.name} with ID: {item.Id}");
                 _items.Add(item.Id, item);
             }
         }

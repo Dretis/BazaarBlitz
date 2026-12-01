@@ -19,7 +19,7 @@ public static class CombatActionDatabase
             {
                 if (!_atkActions.ContainsKey(action.Id))
                 {
-                    Debug.Log($"Adding ATK - {action.name} with ID: {action.Id}");
+                    //Debug.Log($"Adding ATK - {action.name} with ID: {action.Id}");
                     _atkActions.Add(action.Id, action);
                 }
             }
@@ -27,7 +27,7 @@ public static class CombatActionDatabase
             {
                 if (!_defActions.ContainsKey(action.Id))
                 {
-                    Debug.Log($"Adding DEF - {action.name} with ID: {action.Id}");
+                    //Debug.Log($"Adding DEF - {action.name} with ID: {action.Id}");
                     _defActions.Add(action.Id, action);
                 }
             }

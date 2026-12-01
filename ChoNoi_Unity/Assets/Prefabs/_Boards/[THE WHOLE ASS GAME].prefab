@@ -1099,7 +1099,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _componentIndexCache: 1
-  _addedNetworkObject: {fileID: 0}
+  _addedNetworkObject: {fileID: 6162087902267382784}
   _networkObjectCache: {fileID: 0}
   _respawnNodeId: 1
   BoardNodeManager: {fileID: 0}
@@ -1141,7 +1141,6 @@ MonoBehaviour:
   incidentIsPlaying: 0
   encounterStarted: 0
   costArray: ffffffff01000000010000000200000002000000020000000300000003000000030000000400000005000000e7030000
-  howToPlayScreen: {fileID: 0}
   m_IncidentStarted: {fileID: 11400000, guid: fbbbe6e31fced7641b6b92ac4a0ea4c9, type: 2}
   m_ActivateIncidentTrain: {fileID: 11400000, guid: f4041100cc688594ebab35a38c1bc62a, type: 2}
   m_DamageAffectedNodes: {fileID: 11400000, guid: 5b1449700379f2844955576ad2867322, type: 2}
@@ -1159,15 +1158,9 @@ MonoBehaviour:
   m_EnableFreeview: {fileID: 11400000, guid: d7e81995233eb6340bf998043ae2294f, type: 2}
   m_DiceRollPrep: {fileID: 11400000, guid: 9e449a1e468efff46b833c09542c6b5f, type: 2}
   m_RollForMovement: {fileID: 11400000, guid: d015287f1c859dc49a75cff91e2028a9, type: 2}
-  m_OpenInventory: {fileID: 11400000, guid: 91caeb767faff934e81ba8e6ff774d38, type: 2}
-  m_RefreshInventory: {fileID: 11400000, guid: 2fe2b0b5820338047bc3ac8cff1272ab, type: 2}
-  m_FullInventory: {fileID: 11400000, guid: 887e975774de4964595a6eb83fd1b16b, type: 2}
-  m_ExitInventory: {fileID: 11400000, guid: 4992d66997435ac41b90fcee905517ec, type: 2}
   m_WarpByItem: {fileID: 11400000, guid: 3f85955281bf5f2438e1825f7c0568d4, type: 2}
   m_PassByStamp: {fileID: 11400000, guid: 3191c86eefbe7b94caff7661018a4a38, type: 2}
   m_UndoPassByStamp: {fileID: 11400000, guid: e467542006d63bf4e8c6974a713227a0, type: 2}
-  m_PassByPawnShop: {fileID: 11400000, guid: 84525d3ae156f3845931e6ac178b7438, type: 2}
-  m_UndoPassByPawnShop: {fileID: 11400000, guid: 12a1502efab10cd47b35484497197c7a, type: 2}
   m_OverturnOpportunity: {fileID: 11400000, guid: b97cd2f064ff0934db3edfa396c94215, type: 2}
   m_LandOnStorefront: {fileID: 11400000, guid: f648c693d8451764f96f063b6b3da44b, type: 2}
   m_ExitStorefront: {fileID: 11400000, guid: 410e906b10aa4ae49ab7395fffa23d79, type: 2}
@@ -1199,47 +1192,44 @@ MonoBehaviour:
   m_FighterSelected: {fileID: 11400000, guid: b696f39d908595b43aa55322bfb1971d, type: 2}
   _gameStateUpdatedEventChannel: {fileID: 11400000, guid: 113369b80091b3346b620c7e0c0d9b8c, type: 2}
   _uiScoreManager: {fileID: 6074298594830600937}
-  _playerDevicePrefab: {fileID: 7070504504208684888, guid: df73cf350d74f774a9900898ddc3366a, type: 3}
+  _playerDevicePrefab: {fileID: 0}
   _inputControllers: []
   _currentGameState:
-    NetworkManager: {fileID: 0}
-    NetworkBehaviour: {fileID: 0}
-    _value:
-      GameRuleset:
-        Board: 0
-        PointGoal: 0
-        StoreLimit: 0
-        NumberOfPlayers: 0
-        EnemyPools: []
-      Round: 0
-      AveragePlayerLevel: 0
-      GamePhase: 0
-      LastGamePhase: 0
+    GameRuleset:
+      Board: 0
+      PointGoal: 0
+      StoreLimit: 0
+      NumberOfPlayers: 0
+      EnemyPools: []
+    Round: 0
+    AveragePlayerLevel: 0
+    GamePhase: 0
+    LastGamePhase: 0
+    ExpectedPhase: 0
+    MoveDieRoll: 0
+    MovementLeft: 0
+    Players: []
+    Enemies: []
+    BoardNodes: []
+    CurrPlayerId: 0
+    TraveledNodeIds: 
+    CurrentPlayerHasUsedItem: 0
+    UsingSpeedDieToMove: 0
+    WantedNodeId: 0
+    UsedItem: {fileID: 0}
+    SelectedBoardNodeId: 0
+    CurrentCombatInstance:
+      NodeId: 0
+      CombatPhase: 0
       ExpectedPhase: 0
-      MoveDieRoll: 0
-      MovementLeft: 0
-      Players: []
-      Enemies: []
-      BoardNodes: []
-      CurrPlayerId: 0
-      TraveledNodeIds: 
-      CurrentPlayerHasUsedItem: 0
-      UsingSpeedDieToMove: 0
-      CurrentPlayerDataStates: []
-      WantedNodeId: 0
-      UsedItem: {fileID: 0}
-      SelectedBoardNodeId: 0
-      CurrentCombatInstance:
-        NodeId: 0
-        CombatPhase: 0
-        ExpectedPhase: 0
-        Teams: []
-        CombatSequenceDatas: []
-        NumberOfPlayers: 0
-        NumberOfPlayersActed: 0
-        NumberOfEnemies: 0
-        PhaseSwapCount: 0
-  _currentGameStateNet: {fileID: 0}
+      Teams: []
+      CombatSequenceDatas: []
+      NumberOfPlayers: 0
+      NumberOfPlayersActed: 0
+      NumberOfEnemies: 0
+      PhaseSwapCount: 0
+  _expectedClientCount: 1
+  _isMatchRunning: 0
 --- !u!1 &6700546163201373892
 GameObject:
   m_ObjectHideFlags: 0
@@ -4600,6 +4590,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6700546165155914890}
   - component: {fileID: 1291131377548246307}
+  - component: {fileID: 6162087902267382784}
   m_Layer: 0
   m_Name: '[THE WHOLE ASS GAME]'
   m_TagString: Untagged
@@ -4657,8 +4648,61 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _componentIndexCache: 0
-  _addedNetworkObject: {fileID: 0}
+  _addedNetworkObject: {fileID: 6162087902267382784}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &6162087902267382784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700546165155914889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
+  _isNetworked: 1
+  _isSpawnable: 1
+  _isGlobal: 0
+  _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
+  _defaultDespawnType: 0
+  _initializedTimestamp: 0
+  NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
+  <PrefabId>k__BackingField: 65535
+  <SpawnableCollectionId>k__BackingField: 0
+  <AssetPathHash>k__BackingField: 5724229627380358716
+  SceneId: 0
+  SerializedTransformProperties:
+    Position: {x: 0, y: 0, z: 0}
+    Rotation: {x: 0, y: 0, z: 0, w: 0}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
 --- !u!1 &6700546165195527064
 GameObject:
   m_ObjectHideFlags: 0

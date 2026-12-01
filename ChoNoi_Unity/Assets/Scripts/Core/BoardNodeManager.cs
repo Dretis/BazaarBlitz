@@ -25,7 +25,7 @@ public class BoardNodeManager : MonoBehaviour
             {
                 NodeDictionary.Add(node.BoardNodeData.Id, node);
                 node.Initialize(this);
-                Debug.Log($"{node.name} added into dictionary");
+                //Debug.Log($"{node.name} added into dictionary");
             }
             else
             {

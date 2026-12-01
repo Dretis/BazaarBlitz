@@ -39,9 +39,9 @@ public class StorefrontComponent : MonoBehaviour
 
     private void UpdateFromGameState(FrameGameState gameState)
     {
-        if (gameState.NewState.SelectedBoardNodeId != _boardNode.Id) return;
+        //if (gameState.NewState.SelectedBoardNodeId != _boardNode.Id) return;
         if (!gameState.DidChangePhases()) return;
-
+        if (gameState.NewState.SelectedBoardNodeId != _boardNode.Id) return;
         if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.PrepStockStore &&
             gameState.NewState.GamePhase is GameplayTest.GamePhase.InitialTurnMenu)
         {

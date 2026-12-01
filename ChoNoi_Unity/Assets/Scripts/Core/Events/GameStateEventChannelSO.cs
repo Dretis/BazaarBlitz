@@ -1,7 +1,6 @@
 namespace Core.Events
 {
     using UnityEngine;
-    using UnityEngine.Analytics;
 
     public struct FrameGameState
     {

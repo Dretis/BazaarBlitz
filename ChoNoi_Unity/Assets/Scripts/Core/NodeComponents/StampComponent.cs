@@ -32,9 +32,9 @@ public class StampComponent : MonoBehaviour
 
     private void UpdateFromGameState(FrameGameState gameState)
     {
-        if (gameState.NewState.CurrentPlayer().EntityData.OccupiedNodeId != _boardNode.Id) return;
+        //if (gameState.NewState.CurrentPlayer().EntityData.OccupiedNodeId != _boardNode.Id) return;
         if (!gameState.DidChangePhases()) return;
-
+        if (gameState.NewState.CurrentPlayer().EntityData.OccupiedNodeId != _boardNode.Id) return;
         if (gameState.DidChangeStamps(gameState.NewState.CurrPlayerId))
         {
             PlayCollectStamp();

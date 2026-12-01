@@ -49,8 +49,11 @@ public class BoardNode : MonoBehaviour // Network object?
 
     private void UpdateFromGameState(FrameGameState gameState)
     {
+        var boardNodes = gameState.NewState.BoardNodes;
+        if (boardNodes == null || Id < 0 || Id >= boardNodes.Length) return;
+
         var prevData = gameState.PrevState.BoardNodes[Id];
-        var newData = gameState.NewState.BoardNodes[Id];
+        var newData = boardNodes[Id];
         BoardNodeData = newData;
 
         if (prevData.Type != newData.Type)

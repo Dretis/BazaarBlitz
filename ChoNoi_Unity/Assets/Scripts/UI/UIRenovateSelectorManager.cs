@@ -138,7 +138,9 @@ public class UIRenovateSelectorManager : MonoBehaviour
         ActivateSelectorContainer();
         SpawnStoreboatSelectors(_promptedEntityData);
 
-        _gameplayTest.QueueCommand(new UIConfirmRenovateCommand());
+        //_gameplayTest.QueueCommand(new UIConfirmRenovateCommand());
+        throw new NotImplementedException();
+
         //m_RestockStore.RaiseEvent(currentPlayer.occupiedNode);
     }
 
@@ -146,7 +148,9 @@ public class UIRenovateSelectorManager : MonoBehaviour
     {
         // temp functionality
         //m_CancelRestockStore.RaiseEvent();
-        _gameplayTest.QueueCommand(new UICancelCommand());
+        //_gameplayTest.QueueCommand(new UICancelCommand());
+        throw new NotImplementedException();
+
 
     }
 
@@ -158,7 +162,9 @@ public class UIRenovateSelectorManager : MonoBehaviour
             DeactivateAskGroup();
             DeactivateSelectorContainer();
             Debug.Log($"I am restocking Storefront with ID: {_selectedNodeData.Id}");
-            _gameplayTest.QueueCommand(new UIRestockStoreCommand(_selectedNodeData.Id));
+            //_gameplayTest.QueueCommand(new UIRestockStoreCommand(_playerState.Id, _selectedNodeData.Id)); //change
+            throw new NotImplementedException();
+
             //m_RestockStore.RaiseEvent(selectedNode);
         }
         else
@@ -174,8 +180,9 @@ public class UIRenovateSelectorManager : MonoBehaviour
         {
             DeactivateAskGroup();
             DeactivateSelectorContainer();
-            _gameplayTest.QueueCommand(new UILevelUpStoreCommand(_selectedNodeData.Id));
+            //_gameplayTest.QueueCommand(new UILevelUpStoreCommand(_playerState.Id, _selectedNodeData.Id)); // change
             Debug.Log($"Leveling up Storefront with ID: {_selectedNodeData.Id}");
+            throw new NotImplementedException();
             //m_UpgradeStore.RaiseEvent(selectedNode);
         }
         else

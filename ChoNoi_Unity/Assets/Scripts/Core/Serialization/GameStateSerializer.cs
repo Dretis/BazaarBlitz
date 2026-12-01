@@ -8,35 +8,124 @@ namespace Core
     [UseGlobalCustomSerializer]
     public static class GameStateSerializer
     {
-        /*
-        public static void WriteCosmeticData(this Writer writer, CosmeticData value)
+        public static void WriteGameState(this Writer writer, GameState state)
         {
+            // Turn Phase Metadata
+            writer.WriteUInt16((ushort)state.Round);
+            writer.WriteSingle(state.AveragePlayerLevel);
+            writer.WriteUInt8Unpacked((byte)state.GamePhase);
+            writer.WriteUInt8Unpacked((byte)state.LastGamePhase);
+            writer.WriteUInt8Unpacked((byte)state.ExpectedPhase);
 
+            writer.WriteUInt8Unpacked((byte)state.MoveDieRoll);
+            writer.WriteUInt8Unpacked((byte)state.MovementLeft);
+            writer.WriteUInt8Unpacked((byte)state.CurrPlayerId);
+            writer.WriteInt32(state.WantedNodeId);
+            writer.WriteInt32(state.SelectedBoardNodeId);
+
+            // Pack Booleans & Flags
+            bool hasUsedItem = (state.UsedItem is not null);
+            bool inCombat = state.GamePhase == GameplayTest.GamePhase.CombatTime; // Adjust if you have multiple combat phases
+
+            byte flags = 0;
+            if (state.CurrentPlayerHasUsedItem) flags |= 1 << 0;
+            if (state.UsingSpeedDieToMove) flags |= 1 << 1;
+            if (hasUsedItem) flags |= 1 << 2;
+            if (inCombat) flags |= 1 << 3;
+            writer.WriteUInt8Unpacked(flags);
+
+            // Optional Item ID 
+            if (hasUsedItem)
+                writer.WriteInt32(state.UsedItem.Id);
+
+            // Traveled Nodes
+            byte traveledCount = (byte)(state.TraveledNodeIds?.Count ?? 0);
+            writer.WriteUInt8Unpacked(traveledCount);
+            for (int i = 0; i < traveledCount; i++)
+                writer.WriteInt32(state.TraveledNodeIds[i]);
+
+            // Entities
+            byte playerCount = (byte)(state.Players?.Length ?? 0);
+            writer.WriteUInt8Unpacked(playerCount);
+            for (int i = 0; i < playerCount; i++)
+                writer.WritePlayerState(state.Players[i]);
+
+            byte enemyCount = (byte)(state.Enemies?.Length ?? 0);
+            writer.WriteUInt8Unpacked(enemyCount);
+            for (int i = 0; i < enemyCount; i++)
+                writer.WritePlayerState(state.Enemies[i]);
+
+            // Board Node
+            ushort nodeCount = (ushort)(state.BoardNodes?.Length ?? 0);
+            writer.WriteUInt16(nodeCount);
+            for (int i = 0; i < nodeCount; i++)
+                writer.WriteBoardNodeData(state.BoardNodes[i]);
+
+            // Conditional Combat Instance
+            if (inCombat)
+                writer.WriteCombatInstance(state.CurrentCombatInstance);
         }
-        public static CosmeticData ReadCosmeticData(this Reader reader)
+
+        public static GameState ReadGameState(this Reader reader)
         {
-            CosmeticData cs = new CosmeticData
+            GameState state = new GameState();
+
+            // Turn Phase Metadata
+            state.Round = reader.ReadUInt16();
+            state.AveragePlayerLevel = reader.ReadSingle();
+            state.GamePhase = (GameplayTest.GamePhase)reader.ReadUInt8Unpacked();
+            state.LastGamePhase = (GameplayTest.GamePhase)reader.ReadUInt8Unpacked();
+            state.ExpectedPhase = (GameplayTest.GamePhase)reader.ReadUInt8Unpacked();
+
+            state.MoveDieRoll = reader.ReadUInt8Unpacked();
+            state.MovementLeft = reader.ReadUInt8Unpacked();
+            state.CurrPlayerId = reader.ReadUInt8Unpacked();
+            state.WantedNodeId = reader.ReadInt32();
+            state.SelectedBoardNodeId = reader.ReadInt32();
+
+            // Unpack Flags
+            byte flags = reader.ReadUInt8Unpacked();
+            state.CurrentPlayerHasUsedItem = (flags & (1 << 0)) != 0;
+            state.UsingSpeedDieToMove = (flags & (1 << 1)) != 0;
+            bool hasUsedItem = (flags & (1 << 2)) != 0;
+            bool inCombat = (flags & (1 << 3)) != 0;
+
+            // Lookup item
+            if (hasUsedItem)
             {
+                int itemId = reader.ReadInt32();
+                state.UsedItem = ItemStatsDatabase.GetItem(itemId);
+            }
 
-            };
+            // Traveled Nodes
+            byte traveledCount = reader.ReadUInt8Unpacked();
+            state.TraveledNodeIds = new List<int>(traveledCount);
+            for (int i = 0; i < traveledCount; i++)
+                state.TraveledNodeIds.Add(reader.ReadInt32());
 
-            return cs;
+            // Entities
+            byte playerCount = reader.ReadUInt8Unpacked();
+            state.Players = new PlayerState[playerCount];
+            for (int i = 0; i < playerCount; i++)
+                state.Players[i] = reader.ReadPlayerState();
+
+            byte enemyCount = reader.ReadUInt8Unpacked();
+            state.Enemies = new PlayerState[enemyCount];
+            for (int i = 0; i < enemyCount; i++)
+                state.Enemies[i] = reader.ReadPlayerState();
+
+            // Board Nodes
+            ushort nodeCount = reader.ReadUInt16();
+            state.BoardNodes = new BoardNodeData[nodeCount];
+            for (int i = 0; i < nodeCount; i++)
+                state.BoardNodes[i] = reader.ReadBoardNodeData();
+
+            // Conditional Combat Instance
+            if (inCombat)
+                state.CurrentCombatInstance = reader.ReadCombatInstance();
+
+            return state;
         }
-
-        public static void WriteEnemyData(this Writer writer, EnemyData value)
-        {
-
-        }
-        public static EnemyData ReadEnemyData(this Reader reader)
-        {
-            EnemyData ed = new EnemyData
-            {
-
-            };
-
-            return ed;
-        }
-        */
         #region PlayerState
         public static void WritePlayerState(this Writer writer, PlayerState value)
         {
@@ -137,8 +226,6 @@ namespace Core
             writer.WriteUInt8Unpacked(statusCount);
             for (int i = 0; i < statusCount; i++)
                 writer.WriteUInt8Unpacked((byte)value.Statuses[i]);
-
-            // Note: Add writer calls for EntityStats & CurrentStatsModifier fields here
         }
 
         public static EntityData ReadEntityData(this Reader reader)

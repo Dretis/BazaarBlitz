@@ -59,10 +59,10 @@ namespace Core
         public float StoreBaseMult; // = 0.2f;
         public int StoreHeldCoins; // = 0;
         
-        public StorefrontData(PlayerState ps)
+        public StorefrontData(int entityId)
         {
             //Owner = ed;
-            OwnerId = ps.Id;
+            OwnerId = entityId;
 
             Storestock = new ItemStats[STORESTOCK_CAP];
             StoreLevel = 1;

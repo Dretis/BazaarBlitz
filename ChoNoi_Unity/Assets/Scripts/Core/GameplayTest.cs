@@ -4,11 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Core;
 using Core.Events;
-using FishNet.CodeGenerating;
-
-//using FishNet.CodeGenerating;
+using FishNet.Connection;
 using FishNet.Object;
-using FishNet.Object.Synchronizing;
 using TMPro;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -55,8 +52,6 @@ public partial class GameplayTest : NetworkBehaviour
 
     [SerializeField]
     public List<EntityPiece> playerUnits = new List<EntityPiece>();
-    [SerializeField]
-    private List<EntityPiece> nextPlayers = new List<EntityPiece>();
 
     [Header("Current Turn Info")]
     public EntityPiece currentPlayer;
@@ -160,9 +155,6 @@ public partial class GameplayTest : NetworkBehaviour
     //private int currentPlayerInitialHealth = 0; // for pawn shop healing
     public int[] costArray = { 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5, 999 };
 
-    public Canvas howToPlayScreen;
-
-
     // Event Channels
     [Header("Special Event Channels")]
     public VoidEventChannelSO m_IncidentStarted; // broadcasting
@@ -196,21 +188,21 @@ public partial class GameplayTest : NetworkBehaviour
     public IntEventChannelSO m_RollForMovement;
 
     [Header("BC - Inventory Events")]
-    public PlayerEventChannelSO m_OpenInventory; // JASPER OR RUSSELL PLEASE USE THIS EVENT TO ACCESS THE INVENTORY
-    public PlayerEventChannelSO m_RefreshInventory;
-    public PlayerEventChannelSO m_FullInventory;
+    //public PlayerEventChannelSO m_OpenInventory; // JASPER OR RUSSELL PLEASE USE THIS EVENT TO ACCESS THE INVENTORY
+    //public PlayerEventChannelSO m_RefreshInventory;
+    //public PlayerEventChannelSO m_FullInventory;
 
     //public NodeEventChannelSO m_RestockStore;
 
-    public VoidEventChannelSO m_ExitInventory;
+    //public VoidEventChannelSO m_ExitInventory;
     public NodeEventChannelSO m_WarpByItem;
 
     [Header("BC - Board Moving Events")]
     public PlayerEventChannelSO m_PassByStamp;
     public StampEventChannelSO m_UndoPassByStamp;
 
-    public VoidEventChannelSO m_PassByPawnShop;
-    public PlayerEventChannelSO m_UndoPassByPawnShop;
+    //public VoidEventChannelSO m_PassByPawnShop;
+    //public PlayerEventChannelSO m_UndoPassByPawnShop;
 
     //public EntityItemListEventChannelSO m_DropItems; // FOR NAM
 
@@ -337,7 +329,7 @@ public partial class GameplayTest : NetworkBehaviour
         //m_FinishStockingStore.OnEventRaised += AddRecentStockIntoStore;
         m_ItemStocked.OnEventRaised += TrackItemFromPlayerInventory;
 
-        m_ItemDiscarded.OnEventRaised += OnItemDiscarded;
+        //m_ItemDiscarded.OnEventRaised += OnItemDiscarded;
 
         m_DisableFreeview.OnEventRaised += OnDisableFreeview;
 
@@ -381,7 +373,7 @@ public partial class GameplayTest : NetworkBehaviour
         //m_FinishStockingStore.OnEventRaised -= AddRecentStockIntoStore;
         m_ItemStocked.OnEventRaised -= TrackItemFromPlayerInventory;
 
-        m_ItemDiscarded.OnEventRaised -= OnItemDiscarded;
+        //m_ItemDiscarded.OnEventRaised -= OnItemDiscarded;
 
         m_DisableFreeview.OnEventRaised -= OnDisableFreeview;
 
@@ -402,21 +394,6 @@ public partial class GameplayTest : NetworkBehaviour
         //m_TryAugmentDieFaceValue.OnEventRaised -= OnTryAugmentDieFaceValue;
     }
 
-    //[ServerRpc] private void SetGameRuleset(GameplayRules gameplayRules) => _currentGameState.Value.GameRuleset = gameplayRules;
-
-    public override void OnStartServer()
-    {
-        // This is run when the server initializes the object.
-        base.OnStartServer();
-        Debug.Log(" GameplayTest | OnStartServer");
-        SetupGame();
-
-        foreach (var inputController in _inputControllers)
-        {
-            inputController.SetCurrentPlayer(_currentGameState.Value.CurrPlayerId);
-        }
-    }
-
     [Server]
     private void SetupGame()
     {
@@ -428,13 +405,13 @@ public partial class GameplayTest : NetworkBehaviour
         sceneManager = GameObject.FindGameObjectWithTag("SceneManager").GetComponent<SceneGameManager>();
         //playerUnits.AddRange(FindObjectsOfType<EntityPiece>());
         //nextPlayers = playerUnits;
-        var gs = _currentGameState.Value;
+        //ref var _currentGameState = ref this._currentGameState;
 
         if (PlayerConfigurationManager.instance != null)
         {
             Debug.Log("[ :) ] Started game from PrepScene (Correct)");
             //currentRuleset = PlayerConfigurationManager.instance.ruleset;
-            currentRuleset = gs.GameRuleset = PlayerConfigurationManager.instance.ruleset;
+            _currentGameState.GameRuleset = PlayerConfigurationManager.instance.ruleset;
             //playerUnits.Count = 2;
         }
         else
@@ -442,7 +419,7 @@ public partial class GameplayTest : NetworkBehaviour
             Debug.Log("[ :( ] Started game from UnityEditor (Wrong in the real game)");
             _isPlayerConfigurationManagerMissing = true;
             //currentRuleset.numberOfPlayers = playerUnits.Count;
-            currentRuleset = gs.GameRuleset;
+            _currentGameState.GameRuleset = currentRuleset;
         }
 
         // Info Setup
@@ -456,14 +433,17 @@ public partial class GameplayTest : NetworkBehaviour
         //    enemy.DefaultEntityState.EnemyData.SpawnWeight = enemyEncounterInfo.EncounterWeight;
         //    _currentGameState.Enemies.Add(enemy.DefaultEntityState);
         //}
-        var initialEnemyPool = gs.GameRuleset.EnemyPools[0];
-        gs.Enemies = new PlayerState[initialEnemyPool.EnemyEncounterInfos.Length];
+        var initialEnemyPool = _currentGameState.GameRuleset.EnemyPools[0];
+        _currentGameState.Enemies = new PlayerState[initialEnemyPool.EnemyEncounterInfos.Length];
+        //_currentGameState.Enemies.Clear();
         for (int i = 0; i < initialEnemyPool.EnemyEncounterInfos.Length; i++)
         {
-            var enemy = _entityInfoDatabase.GetEntityInfo(initialEnemyPool.EnemyEncounterInfos[i].EnemyId);
-            enemy.DefaultEntityState.EnemyData.SpawnWeight = initialEnemyPool.EnemyEncounterInfos[i].EncounterWeight;
+            var enemyInfo = _entityInfoDatabase.GetEntityInfo(initialEnemyPool.EnemyEncounterInfos[i].EnemyId);
+            var enemy = new PlayerState(enemyInfo.DefaultEntityState);
+            enemy.EnemyData.SpawnWeight = initialEnemyPool.EnemyEncounterInfos[i].EncounterWeight;
 
-            gs.Enemies[i] = new PlayerState(enemy.DefaultEntityState);
+            _currentGameState.Enemies[i] = new PlayerState(enemy);
+            //_currentGameState.Enemies.Add(new PlayerState(enemy));
         }
 
 
@@ -472,135 +452,63 @@ public partial class GameplayTest : NetworkBehaviour
         _availableNodeIndicator.Initialize(this);
         BoardNodeData[] boardNodes = new BoardNodeData[BoardNodeManager.NodeDictionary.Count];
 
+        //for (int i = 0; i < BoardNodeManager.NodeDictionary.Count; i++)
+        //{
+        //    boardNodes[i] = BoardNodeManager.NodeDictionary[i].BoardNodeData;
+        //}
+        _currentGameState.BoardNodes = boardNodes;
+
+        //_currentGameState.BoardNodes.Clear();
         for (int i = 0; i < BoardNodeManager.NodeDictionary.Count; i++)
         {
-            boardNodes[i] = BoardNodeManager.NodeDictionary[i].BoardNodeData;
+            _currentGameState.BoardNodes[i] = BoardNodeManager.NodeDictionary[i].BoardNodeData;
+            //_currentGameState.BoardNodes.Add(BoardNodeManager.NodeDictionary[i].BoardNodeData);
         }
-        gs.BoardNodes = boardNodes;
 
-        Debug.Log($"Number of Players in this Game: {gs.GameRuleset.NumberOfPlayers}");
+        Debug.Log($"Number of Players in this Game: {_currentGameState.GameRuleset.NumberOfPlayers}");
         //topLeftText.text = $"Collect <color=yellow><sprite=\"Coin Icon\" index=0>{currentRuleset.pointGoal}</color> and return\r\nto the EXCHANGE space to win!";
 
-        _inputControllers = new PlayerInputController[gs.GameRuleset.NumberOfPlayers];
+        _inputControllers = new PlayerInputController[_currentGameState.GameRuleset.NumberOfPlayers];
 
         //_currentGameState.Players = new List<PlayerState>(currentRuleset.numberOfPlayers);
-        gs.Players = new PlayerState[gs.GameRuleset.NumberOfPlayers];
-        //_currentGameState.NextPlayers = new List<PlayerState>();
+        //_currentGameState.Players.Clear();
 
-        for (int i = 0; i < gs.GameRuleset.NumberOfPlayers; i++)
-        {
-            if (_isPlayerConfigurationManagerMissing)
-            {
-                gs.Players[i] = new PlayerState(i, debugCosmeticManagers[i]);
-                gs.Players[i].EntityData.OccupiedNodeId = _respawnNodeId;
-                gs.Players[i].EntityData.InitialNodeId = _respawnNodeId;
+        InitializePlayerInputControllers();
 
-                //_currentGameState.Players[i].EntityData.OccupiedNode = _respawnNode;
-                //_currentGameState.Players[i].EntityData.InitialNode = _currentGameState.Players[i].EntityData.OccupiedNode;
-                //_currentGameState.Players[i].EntityData.TraveledNodes.Add(_currentGameState.Players[i].EntityData.OccupiedNode);
-            }
-            else
-            {
-                // Grab the Player Cosmetic Manager's shit for this
-                //_currentGameState.Players[i] = new PlayerState(i);
-                var pcm = PlayerConfigurationManager.instance.GetPlayerCosmeticManager(i);
-
-                gs.Players[i] = new PlayerState(i, pcm);
-                gs.Players[i].EntityData.OccupiedNodeId = _respawnNodeId;
-                gs.Players[i].EntityData.InitialNodeId = _respawnNodeId;
-
-                //_currentGameState.Players[i].EntityData.OccupiedNode = _respawnNode;
-                //_currentGameState.Players[i].EntityData.InitialNode = _currentGameState.Players[i].EntityData.OccupiedNode;
-                //_currentGameState.Players[i].EntityData.TraveledNodes.Add(_currentGameState.Players[i].EntityData.OccupiedNode);
-            }
-
-            playerUnits[i].Initialize(gs.Players[i], this); // EntityPiece
-            //_currentGameState.NextPlayers.Add(_currentGameState.Players[i]);
-
-            //Debug.Log($"ps.EntityData.OccupiedNode = {_currentGameState.Players[i].EntityData.OccupiedNode}");
-            //var initialNode = _currentGameState.Players[i].EntityData.OccupiedNode;
-            //initialNode.occupiedEntities.Add(_currentGameState.Players[i].EntityData);
-
-            var playerObject = Instantiate(_playerDevicePrefab);
-
-            playerObject.name = $"Player Device [{i}]";
-            //if (inputController.TryGetComponent<PlayerInputController>(out PlayerInputController pic))
-            if (playerObject.TryGetComponent<PlayerDevice>(out PlayerDevice pd))
-            {
-                pd.Initialize(gs.Players[i], this);
-                //pic.AssignPlayerToController(player, this);
-                _inputControllers[i] = pd.playerInputController;
-
-                //TEMP
-                //DontDestroyOnLoad(playerObject);
-            }
-        }
-
-        for (int i = 4; i > gs.GameRuleset.NumberOfPlayers; i--)
+        for (int i = 4; i > _currentGameState.GameRuleset.NumberOfPlayers; i--)
         {
             // Change this Later
-            Debug.Log($"playerUnits[^1] = {playerUnits[^1]}");
+            //Debug.Log($"playerUnits[^1] = {playerUnits[^1]}");
             // turn off the unused player slots
             playerUnits[^1].gameObject.SetActive(false);
             playerUnits[^1].enabled = false;
 
             playerUnits.Remove(playerUnits[^1]);
         }
-        /*
-        foreach (var player in playerUnits)
+
+        for (int i = 0; i < _currentGameState.GameRuleset.NumberOfPlayers; i++)
         {
-            nextPlayers.Add(player);
-
-            // Allow starting nodes to detect the player on them.
-            var initialNode = player.occupiedNode;
-            //initialNode.playerOccupied = player;
-            initialNode.playersOccupied.Add(player);
-
-            //m_AssignPlayerToController.RaiseEvent(player);
-
-            var playerObject = Instantiate(_playerDevicePrefab);
-
-            playerObject.name = $"Player Input Controller [{player.id}]";
-            //if (inputController.TryGetComponent<PlayerInputController>(out PlayerInputController pic))
-            if (playerObject.TryGetComponent<Player>(out Player pl))
-            {
-                #if UNITY_EDITOR
-                if (_isPlayerConfigurationManagerMissing)
-                {
-                    var playerCosmeticManager = pic.GetComponent<PlayerCosmeticManager>();
-                    playerCosmeticManager.PalettePreset = debugPresetPalettes[player.id];
-                    playerCosmeticManager.ManualValidate();
-
-
-                }
-                #endif
-
-                pl.Initialize();
-                //pic.AssignPlayerToController(player, this);
-                _inputControllers[player.id] = pl.playerInputController;
-
-                //TEMP
-                DontDestroyOnLoad(_inputControllers[player.id]);
-            }
+            playerUnits[i].Initialize(_currentGameState.Players[i], this);
         }
-        */
 
-        currentPlayer = playerUnits[0]; // temp, remove
+
+            currentPlayer = playerUnits[0]; // temp, remove
         //currentPlayerInitialNode = currentPlayer.occupiedNode; // remove
         //gs.CurrentPlayerObj = playerUnits[0];
         //gs.CurrentPlayerObj.transform.position -= new Vector3(0, 0, .05f);
 
-        gs.CurrPlayerId = gs.Players[0].Id;
-        gs.CurrentPlayer().EntityData.InitialNodeId = gs.CurrentPlayer().EntityData.OccupiedNodeId;
+        _currentGameState.CurrPlayerId = _currentGameState.Players[0].Id;
+        ref var p = ref _currentGameState.CurrentPlayer();
+        p.EntityData.InitialNodeId = p.EntityData.OccupiedNodeId;
 
-        gs.Round = 1;
-        gs.UpdateAveragePlayerLevel();
-        gs.TraveledNodeIds.Add(gs.CurrentPlayer().EntityData.OccupiedNodeId);
+        _currentGameState.Round = 1;
+        _currentGameState.UpdateAveragePlayerLevel();
 
-        _uiScoreManager.Initialize(ref gs.Players, this);
+        _currentGameState.TraveledNodeIds.Add(p.EntityData.OccupiedNodeId);
 
-        gs.GamePhase = GamePhase.GameStart; // finished game prep, lets go
-        _currentGameState.Value = gs;
+        _currentGameState.CurrentPlayerDataStates = new Stack<EntityData>();
+        _currentGameState.GamePhase = GamePhase.GameStart; // finished game prep, lets go
+        //this._currentGameState = _currentGameState;
     }
     //void Awake()
     //{
@@ -608,98 +516,91 @@ public partial class GameplayTest : NetworkBehaviour
     //    CombatActionDatabase.Initialize();
     //}
 
-    private void Start()
-    {
-        m_GameStart.RaiseEvent();
-
-        //m_NextPlayerTurn.RaiseEvent(currentPlayer);
-
-        //foreach (var inputController in _inputControllers)
-        //{
-        //    inputController.SetCurrentPlayer(_currentGameState.Value.CurrPlayerId);
-        //}
-        //currentPlayerInitialNode = currentPlayer.occupiedNode;
-
-        //m_NextTurnRound.RaiseEvent(turnRound);
-    }
-
     // Update is called once per frame
+    [Server]
     void Update()
     {
-#if UNITY_EDITOR
-        if (_debugTextOn)
-        {
-            debugPhaseText.text = $"{phase}";
-            debugPhaseText.text += $"\n{_currentGameState.Value.GamePhase}";
-            debugPhaseText.text += $"\nLP: {_currentGameState.Value.LastGamePhase}";
-            debugPhaseText.text += $"\nEP: {_currentGameState.Value.ExpectedPhase}";
-            // Combat shit
-            debugPhaseText.text += $"\n\n<color=orange>CI: {_currentGameState.Value.CurrentCombatInstance.CombatPhase}";
-            if (_currentGameState.Value.CurrentCombatInstance.CombatPhase != CombatPhase.None)
-            {
-                foreach (var team in _currentGameState.Value.CurrentCombatInstance.Teams)
-                {
-                    debugPhaseText.text += $"\n\n<u>[{team.FighterSide} | {team.ActionPhase}]</u>";
-                    foreach (var fighter in team.Fighters)
-                    {
-                        //debugPhaseText.text += $"\n{fighter._name} | {fighter.FighterPhase} | {fighter.DieType}";
-                        var thing = _currentGameState.Value.FindEntityById(fighter.EntityId);
-                        debugPhaseText.text += $"\nID: {fighter.EntityId} | <color=#{thing.EntityData.MainColor.ToHexString()}>{fighter._name}</color>";
-                        debugPhaseText.text += $"\nHP: {thing.EntityData.Health}/{thing.EntityData.MaxHealth}";
-                        debugPhaseText.text += $"\nFP: {fighter.FighterPhase}";
-                        switch (fighter.DieType)
-                        {
-                            case Action.WeaponType.Melee:
-                                debugPhaseText.text += $"\n<color=red>Melee";
-                                break;
-                            case Action.WeaponType.Gun:
-                                debugPhaseText.text += $"\n<color=lightblue>Gun";
-                                break;
-                            case Action.WeaponType.Magic:
-                                debugPhaseText.text += $"\n<color=purple>Magic";
-                                break;
-                            case Action.WeaponType.Speed:
-                                debugPhaseText.text += $"\n<color=white>Speed";
-                                break;
-                            case Action.WeaponType.None:
-                                debugPhaseText.text += $"\n<color=grey>None";
-                                break;
-                        }
+        if ((!IsServerInitialized && !IsClientInitialized)) return;
 
-                        foreach (var roll in fighter.CombatDieRolls)
+
+        if (IsServerInitialized) 
+        {
+            #if UNITY_EDITOR
+            if (_debugTextOn)
+            {
+                debugPhaseText.text = $"{phase}";
+                debugPhaseText.text += $"\n{_currentGameState.GamePhase}";
+                debugPhaseText.text += $"\nLP: {_currentGameState.LastGamePhase}";
+                debugPhaseText.text += $"\nEP: {_currentGameState.ExpectedPhase}";
+                // Combat shit
+                debugPhaseText.text += $"\n\n<color=orange>CI: {_currentGameState.CurrentCombatInstance.CombatPhase}";
+                if (_currentGameState.CurrentCombatInstance.CombatPhase != CombatPhase.None)
+                {
+                    foreach (var team in _currentGameState.CurrentCombatInstance.Teams)
+                    {
+                        debugPhaseText.text += $"\n\n<u>[{team.FighterSide} | {team.ActionPhase}]</u>";
+                        foreach (var fighter in team.Fighters)
                         {
-                            debugPhaseText.text += $" [{roll.FinalDieRoll}] ";
+                            //debugPhaseText.text += $"\n{fighter._name} | {fighter.FighterPhase} | {fighter.DieType}";
+                            var thing = _currentGameState.FindEntityById(fighter.EntityId);
+                            debugPhaseText.text += $"\nID: {fighter.EntityId} | <color=#{thing.EntityData.MainColor.ToHexString()}>{fighter._name}</color>";
+                            debugPhaseText.text += $"\nHP: {thing.EntityData.Health}/{thing.EntityData.MaxHealth}";
+                            debugPhaseText.text += $"\nFP: {fighter.FighterPhase}";
+                            switch (fighter.DieType)
+                            {
+                                case Action.WeaponType.Melee:
+                                    debugPhaseText.text += $"\n<color=red>Melee";
+                                    break;
+                                case Action.WeaponType.Gun:
+                                    debugPhaseText.text += $"\n<color=lightblue>Gun";
+                                    break;
+                                case Action.WeaponType.Magic:
+                                    debugPhaseText.text += $"\n<color=purple>Magic";
+                                    break;
+                                case Action.WeaponType.Speed:
+                                    debugPhaseText.text += $"\n<color=white>Speed";
+                                    break;
+                                case Action.WeaponType.None:
+                                    debugPhaseText.text += $"\n<color=grey>None";
+                                    break;
+                            }
+
+                            foreach (var roll in fighter.CombatDieRolls)
+                            {
+                                debugPhaseText.text += $" [{roll.FinalDieRoll}] ";
+                            }
+                            debugPhaseText.text += $"</color>";
                         }
-                        debugPhaseText.text += $"</color>";
                     }
                 }
             }
-        }
-        else debugPhaseText.text = "";
-#endif
-        TickGame();
+            else debugPhaseText.text = "";
+            #endif
+            TickGame();
+        };
     }
     private void TestFunctions(GameState prevState, ref GameState newState)
     {
     #if UNITY_EDITOR
+        var ped = _currentGameState.CurrentPlayer().EntityData;
         if (Input.GetKeyDown(KeyCode.LeftBracket))
         {
-            Debug.Log($"DEBUG | Gave {_currentGameState.Value.CurrentPlayer().EntityData.EntityName} a {debugItem1.itemName}!");
+            Debug.Log($"DEBUG | Gave {ped.EntityName} a {debugItem1.itemName}!");
             newState.CurrentPlayer().EntityData.Inventory.Add(debugItem1);
         }
         if (Input.GetKeyDown(KeyCode.RightBracket))
         {
-            Debug.Log($"DEBUG | Gave {_currentGameState.Value.CurrentPlayer().EntityData.EntityName} a {debugItem2.itemName}!");
+            Debug.Log($"DEBUG | Gave {ped.EntityName} a {debugItem2.itemName}!");
             newState.CurrentPlayer().EntityData.Inventory.Add(debugItem2);
         }
         if (Input.GetKeyDown(KeyCode.Minus))
         {
-            Debug.Log($"DEBUG | {newState.CurrentPlayer().EntityData.EntityName} has lost -{debugMoneyLoss} Ding!");
+            Debug.Log($"DEBUG | {ped.EntityName} has lost -{debugMoneyLoss} Ding!");
             newState.CurrentPlayer().EntityData.Money -= debugMoneyLoss;
         }
         if (Input.GetKeyDown(KeyCode.Equals))
         {
-            Debug.Log($"DEBUG | {newState.CurrentPlayer().EntityData.EntityName} was given +{debugMoneyGain} Ding!");
+            Debug.Log($"DEBUG | {ped.EntityName} was given +{debugMoneyGain} Ding!");
             newState.CurrentPlayer().EntityData.Money += debugMoneyGain;
             //newState.Players[newState.CurrPlayerId].EntityData.Money += 100;
         }
@@ -764,28 +665,44 @@ public partial class GameplayTest : NetworkBehaviour
     [SerializeField]
     private ScoreManager _uiScoreManager;
     [SerializeField]
-    private GameObject _playerDevicePrefab;
+    private NetworkObject _playerDevicePrefab;
 
     [SerializeField]
     private PlayerInputController[] _inputControllers;
 
-    [SerializeField]
-    [AllowMutableSyncType]
-    private SyncVar<GameState> _currentGameState = new SyncVar<GameState>(new SyncTypeSettings());
-    [SerializeField] private NetworkGameState _currentGameStateNet;
+    //[SerializeField]
+    //[AllowMutableSyncType]
+    //private SyncVar<GameState> _currentGameState = new SyncVar<GameState>(new SyncTypeSettings());
+    [SerializeField] private GameState _currentGameState;
     //private SyncVar<GameState> _currentGameState = new()
     //{
     //    GamePhase = GamePhase.None
     //};
 
-    private Queue<ICommand> _commandQueue = new();
+    private Queue<GameCommand> _commandQueue = new();
     private Queue<ICutscene> _cutsceneQueue = new();
     private ICutscene _currentCutscene;
 
-    public void QueueCommand(ICommand cmd)
+    public void QueueCommand(GameCommand cmd)
     {
         _commandQueue.Enqueue(cmd);
     }
+
+    [ServerRpc(RequireOwnership = false)]
+    public void RequestQueueCommandServerRpc(GameCommand cmd, NetworkConnection sender = null)
+    {
+        if (sender is null) return;
+        if (!CanClientControlPlayer(sender.ClientId, cmd.SourcePlayerId)) return;
+
+        QueueCommand(cmd);
+    }
+
+    private bool CanClientControlPlayer(int clientId, int sourcePlayerId)
+    {
+        return sourcePlayerId == -1 || (clientId == sourcePlayerId);
+    }
+
+    [Server]
     public void QueueCutscene(ICutscene newCutscene)
     {
         _cutsceneQueue.Enqueue(newCutscene);
@@ -816,21 +733,21 @@ public partial class GameplayTest : NetworkBehaviour
 
         // SYNC IN (connect rewrite system to the actual system so the rewrite demo works)
         //_currentGameState.GamePhase = phase;
-        //_currentGameState.CurrentPlayer = currentPlayer;
+        //_currentGameState.CurrentPlayer() = currentPlayer;
 
         // Have the new state just copy the previous state, but it gets modified by the 
-        GameState newState = _currentGameState.Value;
-        GameState prevState = newState.Copy();
+        GameState newState = _currentGameState;
+        GameState prevState = newState.DeepCopy();
 
         // Process one command per frame to keep things simple
-        bool isCmdToProcess = _commandQueue.TryDequeue(out ICommand cmd);
+        bool isCmdToProcess = _commandQueue.TryDequeue(out GameCommand cmd);
 
         // CORE GAME LOGIC
         if(newState.GamePhase is not GamePhase.CombatTime)
         {
             CoreGameLogic(prevState, ref newState, isCmdToProcess, cmd);
             #if UNITY_EDITOR
-            TestFunctions(prevState, ref newState);
+            //TestFunctions(prevState, ref newState);
             #endif
         }
         else
@@ -844,26 +761,15 @@ public partial class GameplayTest : NetworkBehaviour
             PrevState = prevState
         };
 
-        // Input
-        //foreach (var inputController in _inputControllers)
-        //{
-        //    if(_currentGameState.GamePhase is GamePhase.CombatTime)
-        //    {
-        //        inputController.SwitchActionMapCombat(_currentGameState.CurrentCombatInstance.CombatPhase);
-        //        //inputController.SwitchActionMapCombat(_currentGameState.CurrentCombatInstance.Fighters[1].ActionPhase);
-        //    }
-        //    else
-        //        inputController.SwitchActionMapRewrite(_currentGameState.GamePhase);
-        //}
-
         // Input 2
+        /*
         for(int i = 0; i < _inputControllers.Count(); i++)
         {
-            if (_currentGameState.Value.GamePhase is GamePhase.CombatTime)
+            if (_currentGameState.GamePhase is GamePhase.CombatTime)
             {
                 var playerIsCurrentlyFighting = false;
 
-                foreach (var team in _currentGameState.Value.CurrentCombatInstance.Teams)
+                foreach (var team in _currentGameState.CurrentCombatInstance.Teams)
                 {
                     for (int j = 0; j < team.Fighters.Length; j++)
                     {
@@ -883,44 +789,23 @@ public partial class GameplayTest : NetworkBehaviour
                 {
                     _inputControllers[i].SwitchActionMapCombat(FighterPhase.None); // not in current fight
                 }
-                /*
-                for (int j = 0; j < _currentGameState.CurrentCombatInstance.Fighters.Count(); j++)
-                {
-                    if(_currentGameState.CurrentCombatInstance.Fighters[j].EntityId == i)
-                    {
-                        //_inputControllers[i].SwitchActionMapCombat(_currentGameState.CurrentCombatInstance.Fighters[j].FighterPhase);
-                        associatedFighterIndex = j;
-                        break;
-                    }
-                }
-
-                if(associatedFighterIndex != -99)
-                    _inputControllers[i].SwitchActionMapCombat(_currentGameState.CurrentCombatInstance.Fighters[associatedFighterIndex].FighterPhase);
-                else
-                    _inputControllers[i].SwitchActionMapCombat(FighterPhase.None);
-                */
             }
             else
-                _inputControllers[i].SwitchActionMapRewrite(_currentGameState.Value.GamePhase);
+                _inputControllers[i].SwitchActionMapRewrite(_currentGameState.GamePhase);
         }
-
+        */
         // Handle all the UI and presentation stuff here or in the below event
-        //_uiPromptManager.UpdateUI(frameGameState);
-
         // Can also use events I guess
         // ANYTHING THAT LISTENS HERE SHOULD NEVERRRRRR CHANGE THE GAME STATE IN ANY WAY
         // GAME STATE IS DONNNNE AFTER CORE LOGIC RUNS
         // THE ORDER THAT THINGS EXECUTE FROM THIS EVENT SHOULDN'T MATTER
         // BECAUSE THE ORDER IS NON DETERMINISTIC IF YOU SUBSCRIBE IN AWAKE
         // SO RACE CONDITIONS ARE BADDDDDDDDDDDDDDDDDDDDDDD
-        _gameStateUpdatedEventChannel?.RaiseEvent(frameGameState);
+        //_gameStateUpdatedEventChannel?.RaiseEvent(frameGameState);
+        BroadcastStateToClients(frameGameState);
 
-        //Debug.Log($"FrameState | Prev Phase: {frameGameState.PrevState.GamePhase} | New Phase: {frameGameState.NewState.GamePhase}");
-        _currentGameState.Value = newState;
-
-        // SYNC OUT (connect rewritten system to the existing system so the rewrite demo works)
-        //phase = _currentGameState.GamePhase;
-
+        //Debug.Log($"FrameState | Prev Phase: {frameGameState.PrevState.GamePhase} | New Phase: {frameGameState.newState.GamePhase}");
+        _currentGameState = newState;
         // Cutscene Time
         if (_currentCutscene == null && _cutsceneQueue.Count != 0)
         {
@@ -930,7 +815,8 @@ public partial class GameplayTest : NetworkBehaviour
         }
     }
 
-    private void CoreGameLogic(GameState prevState, ref GameState newState, bool isCmdToProcess, ICommand cmd)
+    [Server]
+    private void CoreGameLogic(GameState prevState, ref GameState newState, bool isCmdToProcess, GameCommand cmd)
     {
         switch (newState.GamePhase)
         {
@@ -960,24 +846,41 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
 
-                if (cmd is ITMCommand itmCommand)
+                switch (cmd.Type)
                 {
-                    switch (itmCommand.Action)
-                    {
-                        case ITMCommand.ITMAction.View:
-                            HandleTryFreeview(prevState, ref newState);
-                            break;
-                        case ITMCommand.ITMAction.Roll:
-                            HandleTryDiceRoll(prevState, ref newState);
-                            break;
-                        case ITMCommand.ITMAction.Inv:
-                            HandleTryOpenInventory(prevState, ref newState);
-                            break;
-                        case ITMCommand.ITMAction.Build:
-                            HandleTryBuildStore(prevState, ref newState);
-                            break;
-                    }
+                    case CommandType.ITM_View:
+                        HandleTryFreeview(prevState, ref newState);
+                        break;
+                    case CommandType.ITM_Move:
+                        HandleTryMoveRoll(prevState, ref newState);
+                        break;
+                    case CommandType.ITM_Inv:
+                        HandleTryOpenInventory(prevState, ref newState);
+                        break;
+                    case CommandType.ITM_Build:
+                        HandleTryBuildStore(prevState, ref newState);
+                        break;
+
                 }
+
+                //if (cmd is ITMCommand itmCommand)
+                //{
+                //    switch (itmCommand.Action)
+                //    {
+                //        case ITMCommand.ITMAction.View:
+                //            HandleTryFreeview(prevState, ref newState);
+                //            break;
+                //        case ITMCommand.ITMAction.Roll:
+                //            HandleTryMoveRoll(prevState, ref newState);
+                //            break;
+                //        case ITMCommand.ITMAction.Inv:
+                //            HandleTryOpenInventory(prevState, ref newState);
+                //            break;
+                //        case ITMCommand.ITMAction.Build:
+                //            HandleTryBuildStore(prevState, ref newState);
+                //            break;
+                //    }
+                //}
                 break;
 
             case GamePhase.Freeview:
@@ -988,7 +891,7 @@ public partial class GameplayTest : NetworkBehaviour
 
                 // Insert FreeviewMoveCommand here
 
-                if (cmd is FreeviewExitCommand)
+                if (cmd.Type is CommandType.Freeview_Exit)
                 {
                     HandleTryFreeviewExit(prevState, ref newState);
                 }
@@ -1004,12 +907,12 @@ public partial class GameplayTest : NetworkBehaviour
 
                 // Insert FreeviewExamineCommand here
 
-                if (cmd is FreeviewExamineCommand)
+                if (cmd.Type is CommandType.Freeview_Examine)
                 {
                     HandleTryFreeviewExamine(prevState, ref newState);
                 }
 
-                if (cmd is FreeviewExitCommand)
+                if (cmd.Type is CommandType.Freeview_Exit)
                 {
                     HandleTryFreeviewExit(prevState, ref newState);
                 }
@@ -1021,17 +924,20 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
 
-                if (cmd is UICancelCommand)
+                //if (cmd.Type is CommandType.UI_Cancel)
+                if (cmd.Type is CommandType.UI_Cancel)
                 {
                     // basically what m_ExitInventory was
                     HandleInventoryExit(prevState, ref newState);
                     //newState.GamePhase = newState.LastGamePhase;
                 }
 
-                if (cmd is UIInventoryUseItemCommand invUseItemCommand)
+                //if (cmd is UIInventoryUseItemCommand invUseItemCommand)
+                if (cmd.Type is CommandType.UI_Inventory_UseItem)
                 {
-                    var index = invUseItemCommand.Index;
-                    var item = invUseItemCommand.Item;
+                    var index = cmd.IntParam1;
+                    var item = ItemStatsDatabase.GetItem(cmd.IntParam2);
+                    //var item = invUseItemCommand.Item;
                     // basically what m_ExitInventory was
                     HandleInventoryUseItem(prevState, ref newState, index, item);
                 }
@@ -1051,9 +957,9 @@ public partial class GameplayTest : NetworkBehaviour
 
             case GamePhase.DiscardItem:
                 if (!isCmdToProcess) break;
-                if (cmd is UIDiscardItemsCommand dic) // lol
+                if (cmd.Type is CommandType.UI_DiscardItems) // lol
                 {
-                    var itemsToDiscard = dic.ItemsToDiscard;
+                    var itemsToDiscard = cmd.ItemDict;
 
                     HandleDiscardItems(prevState, ref newState, itemsToDiscard);
                 }
@@ -1064,14 +970,15 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
 
-                if (cmd is UICancelCommand)
+                //if (cmd.Type is CommandType.UI_Cancel)
+                if (cmd.Type is CommandType.UI_Cancel)
                 {
                     // basically what m_CancelBuildStore was
                     //HandleBuildCancel(prevState, ref newState);
                     newState.GamePhase = newState.LastGamePhase;
                 }
 
-                if (cmd is UIBuildStoreCommand)
+                if (cmd.Type is CommandType.UI_BuildStore)
                 {
                     HandleBuildStore(prevState, ref newState);
                 }
@@ -1084,17 +991,17 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
 
-                if (cmd is ConfirmationYesCommand)
+                if (cmd.Type is CommandType.Confirmation_Yes)
                 {
                     HandleRollMoveDie(prevState, ref newState);
                 }
 
-                if (cmd is ConfirmationNoCommand)
+                if (cmd.Type is CommandType.Confirmation_No)
                 {
                     HandleCancelMoveDie(prevState, ref newState);
                 }
 
-                if (cmd is ConfirmationChangeCommand)
+                if (cmd.Type is CommandType.Confirmation_Change)
                 {
                     HandleChangeMoveDie(prevState, ref newState);
                 }
@@ -1107,14 +1014,13 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
 
-                if (cmd is MovingCommand movingCommand)
+                if (cmd.Type is CommandType.Moving_Move)
                 {
-                    var movingDirection = movingCommand.Direction;
-
+                    var movingDirection = cmd.Vector2Param;
                     HandlePickDirection(prevState, ref newState, movingDirection);
                 }
 
-                if (cmd is ITMCommand)
+                if (cmd.Type is CommandType.ITM_View)
                 {
                     Debug.Log("ITMCmd | Toggle Freeview");
                     HandleTryFreeview(prevState, ref newState);
@@ -1134,8 +1040,10 @@ public partial class GameplayTest : NetworkBehaviour
             case GamePhase.CombatTime:
                 // Decide who is fighting who, then make a new combat instance
                 Debug.Log("CombatTime");
-                newState.CurrentCombatInstance = new CombatInstance();
-                newState.CurrentCombatInstance.PhaseSwapCount = 0;
+                var ci = new CombatInstance();
+                ci.PhaseSwapCount = 0;
+
+                newState.CurrentCombatInstance = ci;
 
                 break;
             // Battle-Event Phase
@@ -1154,23 +1062,25 @@ public partial class GameplayTest : NetworkBehaviour
             case GamePhase.RenovateTime:
                 if (!isCmdToProcess) break;
 
-                if(cmd is UIRestockStoreCommand restockStoreCommand)
+                if(cmd.Type is CommandType.UI_RestockStore)
                 {
-                    newState.SelectedBoardNodeId = restockStoreCommand.StoreId;
+                    newState.SelectedBoardNodeId = cmd.IntParam1;
                     newState.LastGamePhase = newState.GamePhase;
                     newState.GamePhase = GamePhase.StockingStore;
                 }
 
-                if (cmd is UILevelUpStoreCommand lvlUpStoreCommand)
+                if(cmd.Type is CommandType.UI_LevelUpStore)
                 {
-                    newState.SelectedBoardNodeId = lvlUpStoreCommand.StoreId;
+                    newState.SelectedBoardNodeId = cmd.IntParam1;
+
                     newState.Players[newState.CurrPlayerId].EntityData.Money -= 150;
+
                     // expect the store node's Upgrade cutscene to play
                     newState.LastGamePhase = newState.GamePhase;
                     newState.ExpectedPhase = GamePhase.EndTurn;
                     newState.GamePhase = GamePhase.IncidentHappening;
                 }
-                if (cmd is UICancelCommand)
+                if (cmd.Type is CommandType.UI_Cancel)
                 {
                     newState.GamePhase = GamePhase.EndTurn;
                 }
@@ -1189,7 +1099,7 @@ public partial class GameplayTest : NetworkBehaviour
                 //}
 
                 // UI Cancel Command required
-                if (cmd is UICancelCommand)
+                if (cmd.Type is CommandType.UI_Cancel)
                 {
                     // bring up the finish stocking "Looks good" prompt in UIInventoryManager
                     // outdated, update this
@@ -1200,13 +1110,13 @@ public partial class GameplayTest : NetworkBehaviour
                 }
                 break;
             case GamePhase.PrepStockStore:
-                if (cmd is UIStockItemsCommand stockItemsCommand)
+                if (cmd.Type is CommandType.UI_StockItems)
                 {
-                    var itemsToStock = stockItemsCommand.ItemsToStock;
+                    var itemsToStock = cmd.ItemDict;
 
                     HandleStockItemsToStore(prevState, ref newState, itemsToStock);
                 }
-                if (cmd is UICancelCommand)
+                if (cmd.Type is CommandType.UI_Cancel)
                 {
                     newState.GamePhase = GamePhase.StockingStore;
                 }
@@ -1226,7 +1136,7 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
                 // UI
-                if (cmd is UIAllocateStatDieCommand)
+                if (cmd.Type is CommandType.UI_AllocateStatDie)
                 {
                     //HandleUpgradeStatDie(prevState, ref newState);
                 }
@@ -1239,7 +1149,7 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
                 // UI
-                if (cmd is UIBlessingSelectedCommand)
+                if (cmd.Type is CommandType.UI_BlessingSelected)
                 {
                     //HandleBlessingSelected(prevState, ref newState);
                 }
@@ -1253,12 +1163,12 @@ public partial class GameplayTest : NetworkBehaviour
                     break;
                 }
 
-                if (cmd is ConfirmationYesCommand)
+                if (cmd.Type is CommandType.Confirmation_Yes)
                 {
                     //HandleConfirmYes(prevState, ref newState);
                 }
 
-                if (cmd is ConfirmationNoCommand)
+                if (cmd.Type is CommandType.Confirmation_No)
                 {
                     //HandleConfirmNo(prevState, ref newState);
                 }
@@ -1298,12 +1208,12 @@ public partial class GameplayTest : NetworkBehaviour
         newState.GamePhase = newState.LastGamePhase;
     }
 
-    private void HandleTryDiceRoll(GameState prevState, ref GameState newState)
+    private void HandleTryMoveRoll(GameState prevState, ref GameState newState)
     {
         //var p = newState.CurrentPlayer();
-        var p = newState.CurrentPlayer();
+        ref var ped = ref newState.CurrentPlayer().EntityData;
 
-        if (p.EntityData.CanLevelUp() && !ThisPlayerMustFight(p.EntityData)) 
+        if (ped.CanLevelUp() && !ThisPlayerMustFight(ped)) 
         {
             // should play the Level Up cutscene
             //newState.ExpectedPhase = GamePhase.LevelUp;
@@ -1314,7 +1224,7 @@ public partial class GameplayTest : NetworkBehaviour
             newState.LastGamePhase = GamePhase.InitialTurnMenu;
             newState.GamePhase = GamePhase.RollDice;
         }
-        else if (!ThisPlayerMustFight(p.EntityData))
+        else if (!ThisPlayerMustFight(ped))
         {
             // no events just update the state
             // We can roll dice yay
@@ -1333,7 +1243,7 @@ public partial class GameplayTest : NetworkBehaviour
     {
         if (!newState.CurrentPlayerHasUsedItem)
         {
-            var p = newState.CurrentPlayer();
+            ref var p = ref newState.CurrentPlayer();
 
             //playerInput.uiInputModule = FindObjectOfType<InputSystemUIInputModule>();
             //playerInput.uiInputModule.actionsAsset = playerInput.actions;
@@ -1355,7 +1265,7 @@ public partial class GameplayTest : NetworkBehaviour
         var n = newState.BoardNodes[p.OccupiedNodeId];
 
         if (n.Type is NodeType.OpenSpace
-            && p.StoreCount <= _currentGameState.Value.GameRuleset.StoreLimit
+            && p.StoreCount <= _currentGameState.GameRuleset.StoreLimit
             && !p.Statuses.Contains(Status.Fighting))
         {
             newState.LastGamePhase = prevState.GamePhase;
@@ -1385,7 +1295,7 @@ public partial class GameplayTest : NetworkBehaviour
     {
         newState.MoveDieRoll = newState.MovementLeft = CalculateMoveDieRoll(prevState, ref newState);
 
-        newState.SnapshotCurrentPlayerData();
+        //newState.SnapshotCurrentPlayerData();
         newState.GamePhase = GamePhase.PickDirection;
     }
 
@@ -1398,8 +1308,8 @@ public partial class GameplayTest : NetworkBehaviour
 
     private void HandleChangeMoveDie(GameState prevState, ref GameState newState)
     {
-        var p = newState.CurrentPlayer();
-        if (p.EntityData.CurrentStatsModifier.canUseSpeedDie && p.EntityData.Health > 25)
+        ref var ped = ref newState.CurrentPlayer().EntityData;
+        if (ped.CurrentStatsModifier.canUseSpeedDie && ped.Health > 25)
         {
             // swap to the other die not being shown
             // temp
@@ -1426,12 +1336,13 @@ public partial class GameplayTest : NetworkBehaviour
     {
         Debug.Log($"HandleInventoryUseItem | Use {item} at index {index}");
         ref var p = ref newState.CurrentPlayer().EntityData;
-        //newState.CurrentPlayer.inventory.RemoveAt(index);
-        //newState.CurrentPlayer.AddItemToActiveEffects();
+        //newState.CurrentPlayer().inventory.RemoveAt(index);
+        //newState.CurrentPlayer().AddItemToActiveEffects();
         if (item.type == ItemStats.ItemType.TargetSelect ||
              item.type == ItemStats.ItemType.Deployable)
         {
             Debug.Log("Used target select item");
+
             p.AddItemToActiveEffects(p.Inventory[index].Duration, p.Inventory[index]);
             p.RefreshStatModifiers();
             /*
@@ -1458,19 +1369,14 @@ public partial class GameplayTest : NetworkBehaviour
         }
         else
         {
-            //newState.CurrentPlayer().EntityData.AddItemToActiveEffects(p.Inventory[index].Duration, p.Inventory[index]);
-            //newState.CurrentPlayer().EntityData.RefreshStatModifiers();
-            //ApplyItemEffectsOnTurnStart(ref newState.CurrentPlayer().EntityData);
-
             p.AddItemToActiveEffects(p.Inventory[index].Duration, p.Inventory[index]);
             p.RefreshStatModifiers();
-            //p.ApplyItemEffectsOnTurnStart();
             ApplyItemEffectsOnTurnStart(ref p);
-            //ApplyItemEffectsOnTurnStart(ref p);
             p.Inventory.RemoveAt(index);
 
             // Signals TimelineSignalResponder to play the Use Item cutscene i hope
             newState.UsedItem = item;
+
             newState.CurrentPlayerHasUsedItem = true;
             newState.ExpectedPhase = GamePhase.InitialTurnMenu;
             newState.GamePhase = GamePhase.IncidentHappening; // play the cutscene
@@ -1485,8 +1391,8 @@ public partial class GameplayTest : NetworkBehaviour
 
         for (int i = 0; i < itemsToDiscard.Count; i++)
         {
-            var a = itemsToDiscard.ElementAt(i).Value;
-            p.Inventory.Remove(a);
+            var discardItem = itemsToDiscard.ElementAt(i).Value;
+            p.Inventory.Remove(discardItem);
         }
 
         newState.GamePhase = newState.ExpectedPhase;
@@ -1496,9 +1402,12 @@ public partial class GameplayTest : NetworkBehaviour
     {
         ref var p = ref newState.CurrentPlayer().EntityData;
         ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        var cid = newState.CurrPlayerId;
+
         p.StoreCount++;
 
         var o = p.OwnedStrorefrontIds;
+
         p.OwnedStrorefrontIds = new int[p.OwnedStrorefrontIds.Length + 1];
         for (int i = 0; i < p.OwnedStrorefrontIds.Length - 1; i++)
         {
@@ -1507,9 +1416,9 @@ public partial class GameplayTest : NetworkBehaviour
         p.OwnedStrorefrontIds[^1] = p.OccupiedNodeId;
 
         n.Type = NodeType.Storefront;
-        n.StorefrontData = new StorefrontData(newState.CurrentPlayer());
+        n.StorefrontData = new StorefrontData(newState.CurrPlayerId);
 
-        newState.SelectedBoardNodeId = p.OccupiedNodeId;
+        newState.SelectedBoardNodeId = newState.CurrentPlayer().EntityData.OccupiedNodeId;
         newState.LastGamePhase = GamePhase.InitialTurnMenu;
         newState.ExpectedPhase = GamePhase.StockingStore;
         newState.GamePhase = GamePhase.IncidentHappening; // play the cutscene
@@ -1522,19 +1431,19 @@ public partial class GameplayTest : NetworkBehaviour
         //n.StorefrontData.Storestock = newItems;
         //for(int i = 0; i < itemsToStock.Count; i++)StorefrontData.STORESTOCK_CAP
         var incomingItemIndex = 0;
-        for(int i = 0; i < StorefrontData.STORESTOCK_CAP; i++)
+        for (int i = 0; i < StorefrontData.STORESTOCK_CAP; i++)
         {
             //var a = Array.FindIndex(n.StorefrontData.Storestock, null);
             if (n.StorefrontData.Storestock[i] == null && incomingItemIndex < itemsToStock.Count)
             {
-                var a = itemsToStock.ElementAt(incomingItemIndex);
-                n.StorefrontData.Storestock[i] = a.Value;
-                p.Inventory.Remove(a.Value);
+                var stockItem = itemsToStock.ElementAt(incomingItemIndex).Value;
+                n.StorefrontData.Storestock[i] = stockItem;
+                p.Inventory.Remove(stockItem);
                 incomingItemIndex++;
             }
         }
 
-        //newState.SelectedBoardNodeId = -1;
+        newState.SelectedBoardNodeId = -1;
         // Determine where to go next
         switch (newState.LastGamePhase)
         {
@@ -1553,7 +1462,6 @@ public partial class GameplayTest : NetworkBehaviour
         ref var n = ref newState.BoardNodes[newState.SelectedBoardNodeId];
         n.StorefrontData.Storestock = newItems;
 
-
         newState.SelectedBoardNodeId = -1;
         newState.GamePhase = GamePhase.InitialTurnMenu; // This should be an expected phase
     }
@@ -1568,10 +1476,9 @@ public partial class GameplayTest : NetworkBehaviour
 
     private GamePhase HandleItemSelection(GameState prevState, ref GameState newState)
     {
-        ref var p = ref newState.CurrentPlayer().EntityData;
-        p.UpdateStatModifiers();
-        //p.RefreshStatModifiers();
-        ApplyItemEffectsOnTurnStart(ref p);
+        ref var ped = ref newState.CurrentPlayer().EntityData;
+        ped.UpdateStatModifiers();
+        ApplyItemEffectsOnTurnStart(ref ped);
 
         return GamePhase.InitialTurnMenu;
     }
@@ -1580,13 +1487,13 @@ public partial class GameplayTest : NetworkBehaviour
     {
         var faceRoll = _rng.Next(0, 6); // Roll from 0 to 5
         Debug.Log($"Movement | Rolled [{faceRoll}]");
-        var ed = newState.CurrentPlayer().EntityData;
+        ref var ped = ref newState.CurrentPlayer().EntityData;
         if (newState.UsingSpeedDieToMove)
         {
             // use speed die face values
-            ed.Health -= 25;
+            ped.Health -= 25;
 
-            DieConfig die = ed.EntityStats.dieConfigs[(int)(Action.WeaponType.Speed)];
+            DieConfig die = ped.EntityStats.dieConfigs[(int)(Action.WeaponType.Speed)];
 
             int speedRollValue = die[faceRoll];
             int additionalRollValue;
@@ -1607,10 +1514,10 @@ public partial class GameplayTest : NetworkBehaviour
 
             //currentPlayer.movementTotal = currentPlayer.movementLeft = speedRollValue;
 
-            if (ed.CurrentStatsModifier.redirectOnSpeedDie)
+            if (ped.CurrentStatsModifier.redirectOnSpeedDie)
             {
                 //ed.PreviousNode = null; // remove this
-                ed.PreviousNodeId = -1;
+                ped.PreviousNodeId = -1;
             }
 
             m_UpdatePlayerScore.RaiseEvent(currentPlayer.id); // make ScoreManager listen to this
@@ -1621,7 +1528,7 @@ public partial class GameplayTest : NetworkBehaviour
         {
             faceRoll += 1; // Roll from 1 to 6
 
-            var rollsRemaining = ed.CurrentStatsModifier.rollModifier;
+            var rollsRemaining = ped.CurrentStatsModifier.rollModifier;
             while (rollsRemaining > 0)
             {
                 Debug.Log($"Rolls Left{rollsRemaining}");
@@ -1630,8 +1537,8 @@ public partial class GameplayTest : NetworkBehaviour
             }
 
             // Apply movement item effects.
-            faceRoll *= ed.CurrentStatsModifier.movementMultModifier;
-            faceRoll += ed.CurrentStatsModifier.movementFlatModifier;
+            faceRoll *= ped.CurrentStatsModifier.movementMultModifier;
+            faceRoll += ped.CurrentStatsModifier.movementFlatModifier;
 
             //currentPlayer.movementTotal = currentPlayer.movementLeft = faceRoll;
             //m_RollForMovement.RaiseEvent(faceRoll);
@@ -1696,11 +1603,11 @@ public partial class GameplayTest : NetworkBehaviour
     
     private void HandleInitiateCombat(GameState prevState, ref GameState newState)
     {
-        var p = newState.Players[newState.CurrPlayerId].EntityData;
-        ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
+        ref var ped = ref newState.CurrentPlayer().EntityData;
+        //ref var n = ref newState.BoardNodes[p.OccupiedNodeId];
 
         //var occupiedEntities = n.occupiedEntities;
-        var otherEntities = newState.GetAllEntitiesOccupyingNode(p.OccupiedNodeId);
+        var otherEntities = newState.GetAllEntitiesOccupyingNode(ped.OccupiedNodeId);
 
         //HandleCombatEncounterSetup(prevState, ref newState, selectedEnemyId);
         if(otherEntities.Count > 1)
@@ -1713,30 +1620,6 @@ public partial class GameplayTest : NetworkBehaviour
             HandleCombatEncounterSetup(prevState, ref newState, otherEntities[0]);
             newState.GamePhase = GamePhase.CombatTime;
         }
-    }
-
-    private void BeginCombat(EntityData selectedEntity)
-    {
-        //_currentGameState.CurrentPlayer
-        var p = _currentGameState.Value.CurrentPlayer();
-        if (!p.EntityData.Statuses.Contains(Status.Fighting))
-            p.EntityData.Statuses.Add(Status.Fighting);
-
-        if(!selectedEntity.Statuses.Contains(Status.Fighting)) 
-            selectedEntity.Statuses.Add(Status.Fighting);
-
-        //phase = GamePhase.CombatTime;
-        
-
-        StartCoroutine(StartTransitionIntoCombat(.5f, selectedEntity));
-        //m_EnteredCombatScene.RaiseEvent();
-        //m_InitiateCombatOnPassBy.RaiseEvent(otherPlayer);
-
-        currentPlayer.traveledNodes.Clear();
-        currentPlayer.traveledNodes.Add(currentPlayer.occupiedNode);
-
-        encounterStarted = true;
-        //return GamePhase.CombatTime;
     }
 
     private void OnFighterSelected(EntityPiece entity)
@@ -1781,17 +1664,17 @@ public partial class GameplayTest : NetworkBehaviour
     {
         // current attribute selected is marked by the int attSelected. 1 is attack, 2 is gun, 3 is magic.
         // diceSelected represents the current dice face. All of these have -1 applied in arrays.
-        var p = newState.CurrentPlayer().EntityData;
+        ref var ped = ref newState.CurrentPlayer().EntityData;
 
-        p.UnspentSP += 6;
-        p.MaxHealth += 5;
-        p.BaseMaxHealth += 5;
-        p.Health += 5;
-        p.Level += 1;
-        p.ExpThreshold = p.LevelUpFormula();
+        ped.UnspentSP += 6;
+        ped.MaxHealth += 5;
+        ped.BaseMaxHealth += 5;
+        ped.Health += 5;
+        ped.Level += 1;
+        ped.ExpThreshold = ped.LevelUpFormula();
 
         // poopy
-        switch (p.Level)
+        switch (ped.Level)
         {
             case 3:
                 newState.GamePhase = GamePhase.BlessingTree;
@@ -1803,6 +1686,7 @@ public partial class GameplayTest : NetworkBehaviour
                 newState.GamePhase = GamePhase.StatAllocation;
                 break;
         }
+
         // Invoke / call for the Level Up cutscene
         //newState.GamePhase = GamePhase.IncidentHappening;
     }
@@ -1832,21 +1716,15 @@ public partial class GameplayTest : NetworkBehaviour
         m_ExitStorefront.RaiseEvent();
     }
 
-    public IEnumerator DelayFullInventory(EntityPiece p, float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        m_FullInventory.RaiseEvent(p);
-        yield return null;
-    }
-
     #region End-of-Turn Functions
     GamePhase EndOfTurn(GameState prevState, ref GameState newState)
     {
-        var p = newState.CurrentPlayer();
-        if(p.EntityData.Inventory.Count > p.EntityData.InventoryLimit)
+        ref var ped = ref newState.CurrentPlayer().EntityData;
+
+        if(ped.Inventory.Count > ped.InventoryLimit)
         {
             // Player has too many items
-            Debug.Log($"{p.EntityData.EntityName} HAS TOO MANY ITEMS");
+            Debug.Log($"{ped.EntityName} HAS TOO MANY ITEMS");
             //phase = GamePhase.DiscardItem;
             //StartCoroutine(DelayFullInventory(p, .25f)); // Rework this function
             newState.ExpectedPhase = prevState.GamePhase;
@@ -1857,7 +1735,7 @@ public partial class GameplayTest : NetworkBehaviour
         else
         {
             // Interest logic here TEMPORARY
-            p.EntityData.Money += (int)(p.EntityData.CurrentStatsModifier.interestRate * p.EntityData.StorestockTotal);
+            ped.Money += (int)(ped.CurrentStatsModifier.interestRate * ped.StorestockTotal);
 
             // Regular turn end logic
             //if (currentPlayerInitialNode.playerOccupied == currentPlayer)
@@ -1865,8 +1743,8 @@ public partial class GameplayTest : NetworkBehaviour
             //{
             //    currentPlayerInitialNode.playersOccupied.Remove(currentPlayer);
             //}
-            var occupiedNode = newState.BoardNodes[p.EntityData.OccupiedNodeId];
-            var initalNode = newState.BoardNodes[p.EntityData.InitialNodeId];
+            var occupiedNode = newState.BoardNodes[ped.OccupiedNodeId];
+            var initalNode = newState.BoardNodes[ped.InitialNodeId];
 
             //if (initalNode.occupiedEntities.Contains(p.Id))
             //{
@@ -1874,11 +1752,11 @@ public partial class GameplayTest : NetworkBehaviour
             //}
 
             // Was in a third-party situation and is the last one standing!!
-            if (newState.GetAllEntitiesOccupyingNode(p.EntityData.OccupiedNodeId).Count == 0 &&
-                p.EntityData.Statuses.Contains(Status.FightingParty))
+            if (newState.GetAllEntitiesOccupyingNode(ped.OccupiedNodeId).Count == 0 &&
+                ped.Statuses.Contains(Status.FightingParty))
             {
-                Debug.Log($"Wait {p.EntityData.EntityName} is the goat wtf?");
-                p.EntityData.Statuses.Remove(Status.FightingParty);
+                Debug.Log($"Wait {ped.EntityName} is the goat wtf?");
+                ped.Statuses.Remove(Status.FightingParty);
                 //p.dustCloud.SetActive(false); // change this in EntityPieceVisual
             }
 
@@ -1893,7 +1771,8 @@ public partial class GameplayTest : NetworkBehaviour
 
 
             playersActed++;
-            if (playersActed == _currentGameState.Value.GameRuleset.NumberOfPlayers)
+
+            if (playersActed == _currentGameState.GameRuleset.NumberOfPlayers)
             {
                 Debug.Log($"Round {newState.Round} over.");
                 //turnRound++;
@@ -1953,8 +1832,9 @@ public partial class GameplayTest : NetworkBehaviour
 
     public void SetupNextPlayer(GameState prevState, ref GameState newState)
     {
-        ref var p1 = ref newState.CurrentPlayer().EntityData;
-        ref var n = ref newState.BoardNodes[p1.OccupiedNodeId];
+        var p1 = newState.CurrentPlayer().Id;
+        ref var p1Ed = ref newState.CurrentPlayer().EntityData;
+        //ref var n = ref newState.BoardNodes[p1.OccupiedNodeId];
         // previous player is put on the spot they landed at
         //currentPlayer.occupiedNode.playersOccupied.Add(currentPlayer); // update to have that player in that node now
         //currentPlayer.occupiedNodeCopy = currentPlayer.occupiedNode;
@@ -1964,51 +1844,52 @@ public partial class GameplayTest : NetworkBehaviour
 
         //n.occupiedEntities.Add(newState.CurrPlayerId);
         //else p1.InitialNodeId = p1.OccupiedNodeId;
-        if (p1.Health <= 0)
+        if (p1Ed.Health <= 0)
         {
-            p1.OccupiedNodeId = _respawnNodeId;
-            p1.PreviousNodeId = -1;
+            p1Ed.OccupiedNodeId = _respawnNodeId;
+            p1Ed.PreviousNodeId = -1;
         }
         //_inputControllers[currentPlayer.id].SwitchActionMapRewrite(_currentGameState.GamePhase);
-        _inputControllers[newState.CurrPlayerId].SwitchActionMapRewrite(_currentGameState.Value.GamePhase);
+        _inputControllers[newState.CurrPlayerId].SwitchActionMapRewrite(_currentGameState.GamePhase);
 
         // Put current player back to normal pos
         //currentPlayer.transform.position += new Vector3(0, 0, .05f);
-        //newState.CurrentPlayerObj.transform.position += new Vector3(0, 0, .05f);
+        //newState.CurrentPlayer()Obj.transform.position += new Vector3(0, 0, .05f);
 
         // Change to the next player in the list.
-        nextPlayers.Remove(currentPlayer);
-        nextPlayers.Add(currentPlayer);
-        currentPlayer = nextPlayers[0];
+      
 
         // Go to next player ID
         newState.CurrPlayerId++;
-        if (newState.CurrPlayerId >= newState.GameRuleset.NumberOfPlayers) newState.CurrPlayerId = 0;
+        if (newState.CurrPlayerId >= newState.GameRuleset.NumberOfPlayers) newState.CurrPlayerId= 0;
 
-        //newState.CurrentPlayerObj = playerUnits[newState.CurrPlayerId];
-        var p2 = newState.CurrentPlayer().EntityData;
+        //newState.CurrentPlayer()Obj = playerUnits[newState.CurrPlayerId];
+        var p2 = newState.Players[newState.CurrPlayerId].Id;
+        ref var p2Ed = ref newState.Players[newState.CurrPlayerId].EntityData;
 
         // Done eating and chillin, get out of the estalbishment!
-        if (p2.Statuses.Contains(Status.InsideVendor))
+        if (p2Ed.Statuses.Contains(Status.InsideVendor))
         {
-            p2.Statuses.Remove(Status.InsideVendor);
-            //newState.CurrentPlayerObj.playerSprite.enabled = true; // move this in EntityVisual
+            p2Ed.Statuses.Remove(Status.InsideVendor);
+            //newState.CurrentPlayer()Obj.playerSprite.enabled = true; // move this in EntityVisual
         }
 
         if (newState.GetAllEntitiesOccupyingNode(newState.CurrPlayerId).Count == 0 &&
-            p2.Statuses.Contains(Status.FightingParty))
+            p2Ed.Statuses.Contains(Status.FightingParty))
         {
-            Debug.Log($"Wait {p2.EntityName} is actually goated wtf?");
-            p2.Statuses.Remove(Status.FightingParty);
+            Debug.Log($"Wait {p2Ed.EntityName} is actually goated wtf?");
+            p2Ed.Statuses.Remove(Status.FightingParty);
 
-            //newState.CurrentPlayerObj.dustCloud.gameObject.SetActive(false); // move this in EntityVisual
+            //newState.CurrentPlayer()Obj.dustCloud.gameObject.SetActive(false); // move this in EntityVisual
         }
 
         // put next player's sprite in front of the others
-        //newState.CurrentPlayerObj.transform.position -= new Vector3(0,0,.05f);
-        newState.TraveledNodeIds.Add(p2.OccupiedNodeId);
+        //newState.CurrentPlayer()Obj.transform.position -= new Vector3(0,0,.05f);
+        newState.TraveledNodeIds.Clear();
+        newState.TraveledNodeIds.Add(p2Ed.OccupiedNodeId);
 
-        newState.CurrentPlayerDataStates = new EntityData[0];
+        //newState.CurrentPlayer()DataStates = new EntityData[0];
+        newState.CurrentPlayerDataStates.Clear();
         newState.SnapshotCurrentPlayerData();
 
         m_NextPlayerTurn.RaiseEvent(currentPlayer);
@@ -2346,13 +2227,6 @@ public partial class GameplayTest : NetworkBehaviour
             node.soldoutText.text = "SOLD OUT";
         }
     }
-
-    private void OnItemDiscarded(int index, ItemStats item)
-    {
-        currentPlayer.inventory.RemoveAt(index);
-        m_RefreshInventory.RaiseEvent(currentPlayer);
-        Debug.Log("m_RefreshInventory raised, rewrite this");
-    }
     #endregion Store Related Functions
     public void StealFromPlayer(EntityPiece otherPlayer)
     {
@@ -2387,35 +2261,35 @@ public partial class GameplayTest : NetworkBehaviour
             Debug.Log($"There is a store at {RaycastTiles.tileSelected}. Owned by { s.playerOwner}");
             store = s;
         }
-        var p = newState.Players[newState.CurrPlayerId].EntityData;
+        var ped = newState.Players[newState.CurrPlayerId].EntityData;
 
-        switch (p.CurrentStatsModifier.warpMode)
+        switch (ped.CurrentStatsModifier.warpMode)
         {
             case EntityStatsModifiers.WarpMode.Tiles:
                 if (RaycastTiles.tileSelected != null)
-                    WarpConfirmed(p);
+                    WarpConfirmed(ped);
                 break;
             case EntityStatsModifiers.WarpMode.Players:
                 if (RaycastTiles.tileSelected.playersOccupied.Count != 0)
-                    WarpConfirmed(p);
+                    WarpConfirmed(ped);
                 break;
             case EntityStatsModifiers.WarpMode.Marigold:
                 if (RaycastTiles.tileSelected.GetComponent<StoreManager>() && 
                     RaycastTiles.tileSelected.modifier == MapNode.Modifier.None)
                 {
-                    PlantConfirmed(p, MapNode.Modifier.Marigold);
+                    PlantConfirmed(ped, MapNode.Modifier.Marigold);
                 }
                 break;
             case EntityStatsModifiers.WarpMode.Rafflesia:
                 if (RaycastTiles.tileSelected.modifier == MapNode.Modifier.None)
                 {
-                    PlantConfirmed(p, MapNode.Modifier.Rafflesia);
+                    PlantConfirmed(ped, MapNode.Modifier.Rafflesia);
                 }
                 break;
             case EntityStatsModifiers.WarpMode.OpenSpaces:
                 if (RaycastTiles.tileSelected.tag == "Encounter")
                 {
-                    RelocateStoreConfirmed(p, RaycastTiles.tileSelected);
+                    RelocateStoreConfirmed(ped, RaycastTiles.tileSelected);
                 }
                 break;
 
@@ -2560,20 +2434,21 @@ public partial class GameplayTest : NetworkBehaviour
         for(int i = 0; i < newState.Players.Length; i++)
         {
             // this dude is chilling, he aint getting hit
-            if (newState.Players[i].EntityData.Statuses.Contains(Status.InsideVendor))
+            ref var ped = ref newState.Players[i].EntityData;
+            if (ped.Statuses.Contains(Status.InsideVendor))
             {
-                Debug.Log($"{newState.Players[i].EntityData.EntityName} is in a vendor, no damage taken.");
+                Debug.Log($"{ped.EntityName} is in a vendor, no damage taken.");
             }
-            else if (affectedNodeIds.Contains(newState.Players[i].EntityData.OccupiedNodeId))
+            else if (affectedNodeIds.Contains(ped.OccupiedNodeId))
             {
-                Debug.Log($"{newState.Players[i].EntityData.EntityName} in the streets. GOOBYE!!");
-                int damageTaken = (int)(newState.Players[i].EntityData.MaxHealth * damageRatio);
+                Debug.Log($"{ped.EntityName} in the streets. GOOBYE!!");
+                int damageTaken = (int)(ped.MaxHealth * damageRatio);
 
-                newState.Players[i].EntityData.Health -= damageTaken;
+                ped.Health -= damageTaken;
 
-                if (newState.Players[i].EntityData.Health < 0)
+                if (ped.Health < 0)
                 {
-                    newState.Players[i].EntityData.Health = 1;
+                    ped.Health = 1;
                 }
 
                 //m_DamageTakenOnPlayer.RaiseEvent(player, damageTaken);
@@ -2584,16 +2459,17 @@ public partial class GameplayTest : NetworkBehaviour
 
     private void TryCalculateTempoBuff(GameState prevState, ref GameState newState)
     {
-        ref var p = ref newState.Players[newState.CurrPlayerId].EntityData;
+        ref var ped = ref newState.Players[newState.CurrPlayerId].EntityData;
 
-        if (p.CurrentStatsModifier.movementTempoScale == 0) return;
+        if (ped.CurrentStatsModifier.movementTempoScale == 0) return;
 
         //var tempoFormula = p.currentStatsModifier.movementTempoScale * (int)((p.movementTotal - p.movementLeft) / 2);
-        var tempoFormula = p.CurrentStatsModifier.movementTempoScale * (int)((newState.MoveDieRoll - newState.MovementLeft) / 2);
+        var tempoFormula = ped.CurrentStatsModifier.movementTempoScale * (int)((newState.MoveDieRoll - newState.MovementLeft) / 2);
 
         if (tempoFormula == 0) return;
 
-        Debug.Log($"TryCalculateTempoBuff | ATK Buff = {(int)((newState.MoveDieRoll - newState.MovementLeft) / p.CurrentStatsModifier.movementTempoScale)}");
+        Debug.Log($"TryCalculateTempoBuff | ATK Buff = " +
+            $"{(int)((newState.MoveDieRoll - newState.MovementLeft) / ped.CurrentStatsModifier.movementTempoScale)}");
         var tempoTempItem = ScriptableObject.CreateInstance<ItemStats>();
 
         tempoTempItem.name = "TempoItem";
@@ -2610,16 +2486,15 @@ public partial class GameplayTest : NetworkBehaviour
 
         tempoTempItem.modifiers.Add(tempoAtkBuff);
 
-        p.AddItemToActiveEffects(tempoTempItem.Duration, tempoTempItem);
+        ped.AddItemToActiveEffects(tempoTempItem.Duration, tempoTempItem);
 
-        p.UpdateStatModifier(new ActiveEffect
+        ped.UpdateStatModifier(new ActiveEffect
         {
             OriginalItem = tempoTempItem,
             TurnsRemaining = 1,
             IsPermanent = false,
             ClearAfterCombat = false
         });
-
 
     }
 }

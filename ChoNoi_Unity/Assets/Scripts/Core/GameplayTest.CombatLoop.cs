@@ -51,9 +51,9 @@ public partial class GameplayTest : NetworkBehaviour
         Right
     }
 
-    private void CombatGameLogic(GameState prevState, ref GameState newState, bool isCmdToProcess, ICommand cmd)
+    private void CombatGameLogic(GameState prevState, ref GameState newState, bool isCmdToProcess, GameCommand cmd)
     {
-        //var a = newState.CurrentCombatInstance;
+        //var cc = newState.CurrentCombatInstance;
         switch (newState.CurrentCombatInstance.CombatPhase)
         {
             case CombatPhase.EnterCombat:
@@ -76,6 +76,7 @@ public partial class GameplayTest : NetworkBehaviour
                 //    }
                 //}
 
+
                 //newState.CurrentCombatInstance.CombatSequenceDatas = new();
                 newState.CurrentCombatInstance.CombatPhase = CombatPhase.ActionSelection;
                 break;
@@ -84,26 +85,17 @@ public partial class GameplayTest : NetworkBehaviour
                 if (!isCmdToProcess) return;
 
                 // Process the picked Action here
-                if (cmd is CombatActionCommand combatActionCmd)
+                //if (cmd is CombatActionCommand combatActionCmd)
+                if (cmd.Type is CommandType.Combat_Action)
                 {
-                    var actionId = combatActionCmd.ActionId;
+                    //ar actionId = combatActionCmd.ActionId;
+                    var actionId = cmd.ByteParam1;
                     //var entityId = combatActionCmd.EntityId;
-                    var ps = newState.FindEntityById(combatActionCmd.EntityId);
+                    var ps = newState.FindEntityById(cmd.SourcePlayerId);
                     HandleCombatActionSelected(prevState, ref newState, actionId, ps);
                     newState.CurrentCombatInstance.NumberOfPlayersActed++;
+                   
                 }
-
-                //var numberOfPlayersActed = 0;
-                //foreach (var team in newState.CurrentCombatInstance.Teams)
-                //{
-                //    foreach (var fighter in team.Fighters)
-                //    {
-                //        if (fighter.EntityId >= 0 && fighter.FighterPhase is FighterPhase.ActionSelected)
-                //        {
-                //            newState.CurrentCombatInstance.NumberOfPlayersActed++;
-                //        }
-                //    }
-                //}
 
                 //if all Player Fighters have picked
                 if (newState.CurrentCombatInstance.NumberOfPlayersActed == newState.CurrentCombatInstance.NumberOfPlayers)
@@ -127,47 +119,9 @@ public partial class GameplayTest : NetworkBehaviour
                     // Everyone has picked, now go show what they picked
                     newState.CurrentCombatInstance.CombatPhase = CombatPhase.ActionReveal;
                 }
-                /*
-                var numberOfPlayersActed = 0;
-                //var numberOfEnemiesActed = 0;
-                foreach (var fighter in newState.CurrentCombatInstance.Fighters)
-                {
-                    if(fighter.EntityId >= 0 && fighter.FighterPhase is FighterPhase.ActionSelected)
-                    {
-                        numberOfPlayersActed++;
-                    }
-                    //if (fighter.FighterPhase is not FighterPhase.ActionSelected)
-                    //    return;
-                }
-
-                //if all Player Fighters have picked
-                if (numberOfPlayersActed == newState.CurrentCombatInstance.NumberOfPlayers)
-                {
-                    // now have any Enemies pick their Action
-                    foreach (var fighter in newState.CurrentCombatInstance.Fighters)
-                    {
-                        if (fighter.EntityId < 0)
-                        {
-                            var es = newState.FindEntityById(fighter.EntityId);
-                            // Pick action based on their behavior
-                            var actionId = es.EnemyData.DecideActionByBehavior(_rng);
-
-                            HandleCombatActionSelected(prevState, ref newState, actionId, es);
-                        }
-                    }
-
-                    // Everyone has picked, now go show what they picked
-                    newState.CurrentCombatInstance.CombatPhase = CombatPhase.ActionReveal;
-                }
-                */
-                //newState.CurrentCombatInstance.CombatPhase = CombatPhase.ActionReveal;
                 break;
             case CombatPhase.ActionReveal:
                 // Passing phase, allow UI to know this is up and show selected actions
-                //for(int i = 0; i < newState.CurrentCombatInstance.Fighters.Length; i++)
-                //{
-                //    newState.CurrentCombatInstance.Fighters[i].FighterPhase = FighterPhase.DieRolling;
-                //}
                 foreach (var team in newState.CurrentCombatInstance.Teams)
                 {
                     for (int i = 0; i < team.Fighters.Length; i++)
@@ -184,23 +138,12 @@ public partial class GameplayTest : NetworkBehaviour
                 if (!isCmdToProcess) return;
 
                 // Process that a Fighter confirmed they rolled their Die
-                if (cmd is CombatRollCommand combatRollCmd)
+                if (cmd.Type is CommandType.Combat_Roll)
                 {
-                    var ps = newState.FindEntityById(combatRollCmd.EntityId);
+                    var ps = newState.FindEntityById(cmd.SourcePlayerId);
                     HandleCombatDieRolled(prevState, ref newState, ps);
                     newState.CurrentCombatInstance.NumberOfPlayersActed++;
                 }
-
-                //foreach (var team in newState.CurrentCombatInstance.Teams)
-                //{
-                //    foreach (var fighter in team.Fighters)
-                //    {
-                //        if (fighter.EntityId >= 0 && fighter.FighterPhase is FighterPhase.DieRolled)
-                //        {
-                //            newState.CurrentCombatInstance.NumberOfPlayersActed++;
-                //        }
-                //    }
-                //}
 
                 // Once all fighters rolled
                 if (newState.CurrentCombatInstance.NumberOfPlayersActed == newState.CurrentCombatInstance.NumberOfPlayers)
@@ -217,23 +160,10 @@ public partial class GameplayTest : NetworkBehaviour
                             }
                         }
                     }
+
                     newState.CurrentCombatInstance.NumberOfPlayersActed = 0;
                     newState.CurrentCombatInstance.CombatPhase = CombatPhase.ProcessCalculation;
                 }
-                //if (numberOfPlayersRolled == newState.CurrentCombatInstance.NumberOfPlayers)
-                //{
-                //    // now have all Enemies roll
-                //    foreach (var fighter in newState.CurrentCombatInstance.Fighters)
-                //    {
-                //        if (fighter.EntityId < 0)
-                //        {
-                //            var es = newState.FindEntityById(fighter.EntityId);
-                //            HandleCombatDieRolled(prevState, ref newState, es);
-                //        }
-                //    }
-                //    // Once all fighters rolled, calculate everything next
-                //    newState.CurrentCombatInstance.CombatPhase = CombatPhase.ProcessCalculation;
-                //}
                 break;
             case CombatPhase.ProcessCalculation:
                 // Calculate everything based off the Fighters rolls
@@ -256,7 +186,10 @@ public partial class GameplayTest : NetworkBehaviour
                 {
                     newState.CurrentCombatInstance.CombatPhase = CombatPhase.Results;
                 }
-                else newState.CurrentCombatInstance.CombatPhase = CombatPhase.SwapPhases;
+                else
+                {
+                    newState.CurrentCombatInstance.CombatPhase = CombatPhase.SwapPhases;
+                }
                 break;
             case CombatPhase.SwapPhases:
                 // Attacking <=> Defending
@@ -279,7 +212,6 @@ public partial class GameplayTest : NetworkBehaviour
                         newState.CurrentCombatInstance.Teams[i].Fighters[j].FighterPhase = FighterPhase.ActionSelect;
                     }
                 }
-
                 newState.CurrentCombatInstance.PhaseSwapCount++;
                 newState.CurrentCombatInstance.CombatPhase = CombatPhase.ActionSelection;
                 break;
@@ -362,82 +294,60 @@ public partial class GameplayTest : NetworkBehaviour
         // Selected Action Info
         Debug.Log($"<color=#{ps.EntityData.MainColor.ToHexString()}>{ps.PlayerName}</color> selected Action #{actionId} " +
             $"- {selectedAction.actionName} [{selectedAction.type}] [Weapon ID: {selectedAction.weaponID}]");
+
         fs.SelectedActionId = actionId;
         fs.WeaponActionId = selectedAction.weaponID;
         fs.DieType = selectedAction.type;
 
         // Roll for the Die face here too?
-        //RollCombatDie(ref fs, ps);
-
+        fs.CombatDieRolls = RollCombatDie(prevState, ref newState, newState.CurrentCombatInstance.Teams[side].ActionPhase, ref fs, ps);
         fs.FighterPhase = FighterPhase.ActionSelected;
-
-        //throw new NotImplementedException();
     }
 
-    private void RollCombatDie(Action.ActionPhase phase, ref FighterState fs, PlayerState ps)
+    private CombatDieRoll[] RollCombatDie(GameState prevState, ref GameState newState, Action.ActionPhase phase, ref FighterState fs, PlayerState ps)
     {
         var ed = ps.EntityData;
         var addRollMod = ed.CurrentStatsModifier.rollModifier;
         var timesToRoll = 1 + addRollMod;
 
-        fs.CombatDieRolls = new CombatDieRoll[timesToRoll];
+        //fs.CombatDieRolls = new CombatDieRoll[timesToRoll];
+        var combatRolls = new CombatDieRoll[timesToRoll];
 
         for (int i = 0; i < timesToRoll; i++)
         {
             var faceIndex = _rng.Next(0, 6);
-            fs.CombatDieRolls[i].DieFaceNumber = faceIndex;
-            fs.CombatDieRolls[i].BaseDieRoll = ps.EntityData.GetDie(fs.DieType)[faceIndex];
+            combatRolls[i].DieFaceNumber = faceIndex;
+            combatRolls[i].BaseDieRoll = ps.EntityData.GetDie(fs.DieType)[faceIndex];
 
             if (phase is Action.ActionPhase.Attack)
             {
-                fs.CombatDieRolls[i].FinalDieRoll = ApplyAttackDieMods(i, ref fs, ps);
+                combatRolls[i].FinalDieRoll = ApplyAttackDieMods(index: i, combatRolls[i].BaseDieRoll, fs.DieType, ps);
                 Debug.Log($"<color=orange>ATK ROLL ({i + 1} of {timesToRoll})</color> | " +
                     $"<color=#{ps.EntityData.MainColor.ToHexString()}>{ps.PlayerName}</color> rolled {fs.DieType} " +
-                    $"Die Face [{fs.CombatDieRolls[i].DieFaceNumber}] " +
-                    $"| Base Roll = {fs.CombatDieRolls[i].BaseDieRoll} | Final Roll = {fs.CombatDieRolls[i].FinalDieRoll}");
+                    $"Die Face [{combatRolls[i].DieFaceNumber}] " +
+                    $"| Base Roll = {combatRolls[i].BaseDieRoll} | Final Roll = {combatRolls[i].FinalDieRoll}");
             }
             else
             {
-                fs.CombatDieRolls[i].FinalDieRoll = ApplyDefendDieMods(i, ref fs, ps);
+                combatRolls[i].FinalDieRoll = ApplyDefendDieMods(index: i, combatRolls[i].BaseDieRoll, fs.DieType, ps);
                 Debug.Log($"<color=cyan>DEF ROLL ({i + 1} of {timesToRoll})</color> " +
                     $"| <color=#{ps.EntityData.MainColor.ToHexString()}>{ps.PlayerName}</color> rolled {fs.DieType} " +
-                    $"Die Face [{fs.CombatDieRolls[i].DieFaceNumber}] " +
-                    $"| Base Roll = {fs.CombatDieRolls[i].BaseDieRoll} | Final Roll = {fs.CombatDieRolls[i].FinalDieRoll}");
+                    $"Die Face [{combatRolls[i].DieFaceNumber}] " +
+                    $"| Base Roll = {combatRolls[i].BaseDieRoll} | Final Roll = {combatRolls[i].FinalDieRoll}");
             }
         }
 
-        //for (int i = 0; i < timesToRoll; i++)
-        //{
-        //    var faceIndex = _rng.Next(0, 6);
-        //    fs.DieFaceNumber[i] = faceIndex;
-        //    fs.BaseDieRoll[i] = ps.EntityData.GetDie(fs.DieType)[faceIndex];
-
-        //    if (fs.ActionPhase is Action.ActionPhase.Attack)
-        //        fs.FinalDieRoll[i] = ApplyAttackDieMods(i, ref fs, ps);
-        //    else
-        //        fs.FinalDieRoll[i] = ApplyDefendDieMods(i, ref fs, ps);
-        //}
-
-        //fs.DieFaceNumber = _rng.Next(0, 6);
-        //fs.BaseDieRoll = ps.EntityData.GetDie(fs.DieType)[fs.DieFaceNumber];
-
-        //if(fs.ActionPhase is Action.ActionPhase.Attack)
-        //    fs.FinalDieRoll = ApplyAttackDieMods(ref fs, ps);
-        //else
-        //    fs.FinalDieRoll = ApplyDefendDieMods(ref fs, ps);
-
-        //Debug.Log($"{ps.PlayerName} rolled Face #{fs.DieFaceNumber} - | Base Roll = [{fs.BaseDieRoll}] | Final Roll = [{fs.FinalDieRoll}]");
-
-        fs.FighterPhase = FighterPhase.DieRolled;
+        return combatRolls;
+        //fs.FighterPhase = FighterPhase.DieRolled;
     }
 
-    private int ApplyAttackDieMods(int index, ref FighterState fs, PlayerState ps)
+    private int ApplyAttackDieMods(int index, int baseRoll, Action.WeaponType dieType, PlayerState ps)
     {
         //int rolledFaceIndex;// = Random.Range(0, 6) // Which dice index was selected
         //fs.FinalDieRoll = fs.BaseDieRoll;
         var finalAtkValue = 0;
         var ed = ps.EntityData;
-        var ti = (int)fs.DieType; // type index
+        var ti = (int) dieType; // type index
 
         //DieConfig die = ed.EntityStats.dieConfigs[ti];
 
@@ -447,20 +357,20 @@ public partial class GameplayTest : NetworkBehaviour
         var addRollMod = ed.CurrentStatsModifier.rollModifier;
         var timesToRoll = 1 + addRollMod;
 
-        finalAtkValue += (int)((fs.CombatDieRolls[index].BaseDieRoll * statDieMultMod) + statDieFlatMod);
+        finalAtkValue += (int)((baseRoll * statDieMultMod) + statDieFlatMod);
 
         return finalAtkValue;
     }
 
-    private int ApplyDefendDieMods(int index,ref FighterState fs, PlayerState ps)
+    private int ApplyDefendDieMods(int index, int baseRoll, Action.WeaponType dieType, PlayerState ps)
     {
         var finalDefValue = 0;
         var ed = ps.EntityData;
-        var ti = (int)fs.DieType; // type index
+        var ti = (int) dieType; // type index
 
         var statDieFlatMod = ed.CurrentStatsModifier.dieModifiers[ti].finalResultDefFlatModifier;
 
-        finalDefValue = (int)(fs.CombatDieRolls[index].BaseDieRoll + statDieFlatMod);
+        finalDefValue = (int)(baseRoll + statDieFlatMod);
 
         return finalDefValue;
     }
@@ -471,15 +381,9 @@ public partial class GameplayTest : NetworkBehaviour
         //ref FighterState fs = ref combatInstance.Fighters[0];
         ref FighterState fs = ref FindFighter(prevState, ref newState, ps);
         var side = FindTeamSide(prevState, ref newState, ps);
-        //for (int i = 0; i < combatInstance.Fighters.Length; i++)
-        //{
-        //    if (combatInstance.Fighters[i].EntityId == ps.Id)
-        //    {
-        //        fs = ref combatInstance.Fighters[i];
-        //    }
-        //}
 
-        RollCombatDie(newState.CurrentCombatInstance.Teams[side].ActionPhase, ref fs, ps);
+        //RollCombatDie(newState.CurrentCombatInstance.Teams[side].ActionPhase, ref fs, ps);
+        fs.FighterPhase = FighterPhase.DieRolled;
     }
 
     private void HandleCombatCalculation(GameState prevState, ref GameState newState)
@@ -571,11 +475,11 @@ public partial class GameplayTest : NetworkBehaviour
             }
         }
 
-        foreach(var sequence in combatInstance.CombatSequenceDatas)
+        foreach (var sequence in combatInstance.CombatSequenceDatas)
         {
             // ???
-            ref var atkEntity = ref newState.FindEntityById(sequence.AttackerId);
-            ref var defEntity = ref newState.FindEntityById(sequence.DefenderId);
+            var atkEntity = newState.FindEntityById(sequence.AttackerId);
+            var defEntity = newState.FindEntityById(sequence.DefenderId);
         }
     }
 
