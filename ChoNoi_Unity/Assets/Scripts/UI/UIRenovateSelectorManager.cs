@@ -392,7 +392,7 @@ public class UIRenovateSelectorManager : MonoBehaviour
         switch(renovatePhase)
         {
             case RenovateSelectorPhase.AskPrompt:
-                GameplayTest.instance.phase = GamePhase.EndTurn; // change this
+                GameplayTest.Instance.phase = GamePhase.EndTurn; // change this
                 break;
             case RenovateSelectorPhase.OwnedStoreboats:
                 //m_AskRenovateStore.RaiseEvent(promptedPlayerData);

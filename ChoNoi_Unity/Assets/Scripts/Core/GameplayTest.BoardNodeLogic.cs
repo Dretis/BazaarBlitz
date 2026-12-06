@@ -110,10 +110,16 @@ public partial class GameplayTest : NetworkBehaviour
         if (newState.WantedNodeId == lastNodeId) // The direction you picked was the node you just came from (UNDO)
         {
             newState.TraveledNodeIds.RemoveAt(lastEle - 1);
-            ped.OccupiedNodeId = lastNodeId;
+            //ped.OccupiedNodeId = lastNodeId;
 
             newState.MovementLeft++;
             newState.WantedNodeId = -1;
+
+            //ped = new EntityData(newState.CurrentPlayerDataStates.Pop());
+            //ped = newState.CurrentPlayerDataStates.Pop();
+            ped = newState.RevertCurrentPlayerData();
+            Debug.Log($"Undo | CurrentPlayerDataStates Count = {newState.CurrentPlayerDataStates.Count}");
+            //newState.CurrentPlayerDataStates.Pop();
 
             return GamePhase.PickDirection;
         }

@@ -60,7 +60,7 @@ public class DiceStatSelectionHandler : MonoBehaviour, ISubmitHandler, IPointerC
         // Show how much SP it costs to upgrade +1 Face Value
         diceFaceText.ShowText($"<incr>{diceFaceValue}");
 
-        if(diceFaceValue+1 >= GameplayTest.instance.costArray.Length)
+        if(diceFaceValue+1 >= GameplayTest.Instance.costArray.Length)
         {
             tooltipText.text = $"This <sprite={(int)diceType}> die face cannot be augmented further!";
         }
@@ -68,10 +68,10 @@ public class DiceStatSelectionHandler : MonoBehaviour, ISubmitHandler, IPointerC
         {
             tooltipText.text = $"Increase <sprite={(int)diceType}> <color=white>[{diceFaceValue}]</color> to <color=white>[{diceFaceValue + 1}]</color> for ";
 
-            if (GameplayTest.instance.currentPlayer.unspentLevelUpPoints < GameplayTest.instance.costArray[diceFaceValue])
-                tooltipText.text += $"<color=red>{GameplayTest.instance.costArray[diceFaceValue]} SP</color>.";
+            if (GameplayTest.Instance.currentPlayer.unspentLevelUpPoints < GameplayTest.Instance.costArray[diceFaceValue])
+                tooltipText.text += $"<color=red>{GameplayTest.Instance.costArray[diceFaceValue]} SP</color>.";
             else
-                tooltipText.text += $"<color=#8AEFFF>{GameplayTest.instance.costArray[diceFaceValue]} SP</color>.";
+                tooltipText.text += $"<color=#8AEFFF>{GameplayTest.Instance.costArray[diceFaceValue]} SP</color>.";
         }
 
         rec.localScale = Vector3.one * scaleMult;

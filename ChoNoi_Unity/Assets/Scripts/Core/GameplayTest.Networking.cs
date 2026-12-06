@@ -1,19 +1,54 @@
 using Core;
 using Core.Events;
+using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Transporting;
+using ParrelSync;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public partial class GameplayTest : NetworkBehaviour
 {
+    [Header("Match Setup Trackers")]
+    [SerializeField] private bool _setupIsDone;
+    [SerializeField] private bool _hasInitializedClientVisuals;
+
     [Header("Current Match Info")]
     [SerializeField] private int _expectedClientCount = 1; // 1 = Local, 2+ = Online
     [SerializeField] private List<int> _loadedClients = new(); // should be HashSet
     [SerializeField] private bool _isMatchRunning;
     [SerializeField] private bool _controlAllLocalPlayers = true;
+    [Space]
+    [SerializeField] private bool _autoStartHostInScene;
+    [SerializeField] private bool _startedFromLobby;
+
+    private void Awake()
+    {
+        if (InstanceFinder.IsServerStarted || InstanceFinder.IsClientStarted)
+        {
+            _startedFromLobby = true;
+            return;
+        }
+
+#if UNITY_EDITOR
+        // In ParrelSync: Main Editor = Host, Clone Editor = Client!
+        if (ClonesManager.IsClone())
+        {
+            Debug.Log("[ParrelSync Clone] Connecting as Client...");
+            InstanceFinder.ClientManager.StartConnection();
+            return;
+        }
+#endif
+
+        if (_autoStartHostInScene)
+        {
+            Debug.Log("[Main Editor] Starting as Host...");
+            InstanceFinder.ServerManager.StartConnection();
+            InstanceFinder.ClientManager.StartConnection();
+        }
+    }
 
     #region HOST Only
     public override void OnStartServer()
@@ -43,26 +78,6 @@ public partial class GameplayTest : NetworkBehaviour
 
         //SceneManager.OnClientLoadedStartScenes -= HandleClientLoadedScene;
         ServerManager.OnRemoteConnectionState -= HandleRemoteClientState;
-    }
-
-    private void HandleClientLoadedScene(NetworkConnection connection, bool asServer)
-    {
-        if (!asServer) return;
-
-        _loadedClients.Add(connection.ClientId);
-
-        // If match is already running (late joiner / reconnect), send state directly to them
-        if (_isMatchRunning)
-        {
-            SyncGameStateTargetRpc(connection, _currentGameState);
-            return;
-        }
-
-        // Otherwise, once ALL connected clients have loaded the scene, start match
-        if (_loadedClients.Count >= ServerManager.Clients.Count)
-        {
-            InitializeMatch();
-        }
     }
 
     private void HandleRemoteClientState(NetworkConnection connection, RemoteConnectionStateArgs args)
@@ -95,8 +110,10 @@ public partial class GameplayTest : NetworkBehaviour
         _loadedClients.Add(sender.ClientId);
         Debug.Log($"[Server] Client {sender.ClientId} is in! | ({_loadedClients.Count}/{_expectedClientCount})");
 
+        // dude joined late
         if (_isMatchRunning)
         {
+            Debug.Log($"Client {sender.ClientId} joined while match is running! (Late join)");
             SyncGameStateTargetRpc(sender, _currentGameState);
             return;
         }
@@ -110,15 +127,29 @@ public partial class GameplayTest : NetworkBehaviour
         }
     }
 
-    [TargetRpc]
-    private void SyncGameStateTargetRpc(NetworkConnection connection, GameState gameState)
+    // INITIAL STATE SHOULD ONLY BE CALLED ONCE via InitializeMatch()
+    [Server]
+    public void BroadcastInitialStateToClients(FrameGameState frameGameState)
     {
+        SyncInitialGameStateObserversRpc(frameGameState);
+    }
+
+    [ObserversRpc]
+    private void SyncInitialGameStateObserversRpc(FrameGameState frameGameState)
+    {
+        HandleInitialGameVisuals(frameGameState);
+    }
+    [TargetRpc]
+    private void SyncGameStateTargetRpc(NetworkConnection sender, GameState gameState)
+    {
+        // in the case of late join
         FrameGameState frameGameState = new FrameGameState()
         {
             NewState = gameState,
             PrevState = gameState
         };
-        _gameStateUpdatedEventChannel?.RaiseEvent(frameGameState);
+
+        HandleInitialGameVisuals(frameGameState);
     }
 
     [Server]
@@ -130,6 +161,17 @@ public partial class GameplayTest : NetworkBehaviour
     [ObserversRpc]
     private void SyncGameStateObserversRpc(FrameGameState frameGameState)
     {
+        //Debug.Log("SyncGameStateObserversRpc");
+        _gameStateUpdatedEventChannel?.RaiseEvent(frameGameState);
+    }
+
+    private void HandleInitialGameVisuals(FrameGameState frameGameState)
+    {
+        //_currentGameState = frameGameState.NewState;
+        if (_hasInitializedClientVisuals) return;
+        _hasInitializedClientVisuals = true;
+
+        ClientGameVisualizer.Instance.InitializeClientVisuals(frameGameState.NewState);
 
         _gameStateUpdatedEventChannel?.RaiseEvent(frameGameState);
     }
@@ -151,7 +193,8 @@ public partial class GameplayTest : NetworkBehaviour
             PrevState = _currentGameState.DeepCopy()
         };
 
-        BroadcastStateToClients(frameGameState);
+        BroadcastInitialStateToClients(frameGameState);
+        //BroadcastStateToClients(frameGameState);
     }
 
     [Server]
@@ -172,10 +215,10 @@ public partial class GameplayTest : NetworkBehaviour
 
             // Spawn ONE shared NetworkPlayerInput for your keyboard/controller
             var sharedInput = Instantiate(_playerDevicePrefab);
-            sharedInput.GetComponent<PlayerInputController>().SourcePlayerId.Value = -1; // -1 signals "Follow CurrentState.CurrPlayerId"
-            sharedInput.GetComponent<PlayerInputController>().Initialize(_currentGameState.Players[0], this);
             ServerManager.Spawn(sharedInput, LocalConnection);
 
+            sharedInput.GetComponent<PlayerInputController>().SourcePlayerId.Value = -1; // -1 signals "Follow CurrentState.CurrPlayerId"
+            //sharedInput.GetComponent<PlayerInputController>().Initialize(this);
             sharedInput.name = $"Player Device [{-1}] (Debug / Shared Input)";
         }
         else // ONLINE
@@ -186,17 +229,30 @@ public partial class GameplayTest : NetworkBehaviour
                 if (slot < connectedClients.Count)
                 {
                     NetworkConnection connection = connectedClients[slot];
-                    var pcm = PlayerConfigurationManager.instance.GetPlayerCosmeticManager(slot);
 
-                    var player = new PlayerState(connection.ClientId, slot, pcm);
-                    player.EntityData.OccupiedNodeId = _respawnNodeId;
-                    player.EntityData.InitialNodeId = _respawnNodeId;
-                    _currentGameState.Players[slot] = player;
+                    if (_autoStartHostInScene) // IN-ENGINE ONLY
+                    {
+                        var playerDebug = new PlayerState(connection.ClientId, slot, debugCosmeticManagers[slot]);
+                        playerDebug.EntityData.OccupiedNodeId = _respawnNodeId;
+                        playerDebug.EntityData.InitialNodeId = _respawnNodeId;
+                        _currentGameState.Players[slot] = playerDebug;
+                    }
+                    else
+                    {
+                        var pcm = PlayerConfigurationManager.instance.GetPlayerCosmeticManager(slot);
+
+                        var playerReal = new PlayerState(connection.ClientId, slot, pcm);
+                        playerReal.EntityData.OccupiedNodeId = _respawnNodeId;
+                        playerReal.EntityData.InitialNodeId = _respawnNodeId;
+                        _currentGameState.Players[slot] = playerReal;
+                    }
 
                     var netInput = Instantiate(_playerDevicePrefab);
-                    netInput.GetComponent<PlayerInputController>().SourcePlayerId.Value = slot;
-                    netInput.GetComponent<PlayerInputController>().Initialize(player, this);
                     ServerManager.Spawn(netInput, connection);
+
+                    netInput.GetComponent<PlayerInputController>().SourcePlayerId.Value = slot;
+                    //netInput.GetComponent<PlayerInputController>().Initialize(this);
+                    //netInput.GetComponent<PlayerInputController>().Initialize(_currentGameState.Players[slot], this);
 
                     netInput.name = $"Player Device [{slot}]";
                 }

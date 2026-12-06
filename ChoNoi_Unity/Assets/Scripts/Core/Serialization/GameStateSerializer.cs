@@ -1,6 +1,7 @@
-using System.Collections.Generic;
+using Core.Events;
 using FishNet.CodeGenerating;
 using FishNet.Serializing;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Core
@@ -10,6 +11,8 @@ namespace Core
     {
         public static void WriteGameState(this Writer writer, GameState state)
         {
+            writer.WriteGameplayRules(state.GameRuleset);
+
             // Turn Phase Metadata
             writer.WriteUInt16((ushort)state.Round);
             writer.WriteSingle(state.AveragePlayerLevel);
@@ -70,6 +73,7 @@ namespace Core
         {
             GameState state = new GameState();
 
+            state.GameRuleset = reader.ReadGameplayRules();
             // Turn Phase Metadata
             state.Round = reader.ReadUInt16();
             state.AveragePlayerLevel = reader.ReadSingle();
@@ -779,5 +783,101 @@ namespace Core
         }
         #endregion
 
+    }
+
+    [UseGlobalCustomSerializer]
+    public static class FrameGameStateSerializer
+    {
+        public static void WriteFrameGameState(this Writer writer, FrameGameState frameState)
+        {
+            writer.WriteGameState(frameState.PrevState);
+            writer.WriteGameState(frameState.NewState);
+        }
+
+        public static FrameGameState ReadFrameGameState(this Reader reader)
+        {
+            return new FrameGameState
+            {
+                PrevState = reader.ReadGameState(),
+                NewState = reader.ReadGameState()
+            };
+        }
+    }
+
+    [UseGlobalCustomSerializer]
+    public static class GameplayRulesSerializer
+    {
+        public static void WriteGameplayRules(this Writer writer, GameplayRules rules)
+        {
+            writer.WriteUInt8Unpacked((byte)rules.Board);
+
+            writer.WriteInt32(rules.PointGoal);
+            writer.WriteUInt8Unpacked((byte)rules.StoreLimit);
+            writer.WriteUInt8Unpacked((byte)rules.NumberOfPlayers);
+
+            byte enemyPoolCount = (byte)(rules.EnemyPools?.Count ?? 0);
+            writer.WriteUInt8Unpacked(enemyPoolCount);
+            for (int i = 0; i < enemyPoolCount; i++)
+                writer.WriteEnemyPool(rules.EnemyPools[i]);
+        }
+
+        public static GameplayRules ReadGameplayRules(this Reader reader)
+        {
+            GameplayRules rules = new GameplayRules();
+
+            rules.Board = (GameplayTest.GameBoard) reader.ReadUInt8Unpacked();
+
+            rules.PointGoal = reader.ReadInt32();
+            rules.StoreLimit = reader.ReadUInt8Unpacked();
+            rules.NumberOfPlayers = reader.ReadUInt8Unpacked();
+
+            byte enemyPoolCount = reader.ReadUInt8Unpacked();
+            rules.EnemyPools = new List<EnemyPool>();
+            for (int i = 0; i < enemyPoolCount; i++)
+                rules.EnemyPools.Add(reader.ReadEnemyPool());
+
+            return rules;
+        }
+
+        public static void WriteEnemyPool(this Writer writer, EnemyPool enemyPool)
+        {
+            writer.WriteSingle(enemyPool.AverageLevelReq);
+
+            byte enemyEncounterInfoCount = (byte)(enemyPool.EnemyEncounterInfos?.Length ?? 0);
+            writer.WriteUInt8Unpacked(enemyEncounterInfoCount);
+            for (int i = 0; i < enemyEncounterInfoCount; i++)
+                writer.WriteEnemyEncounterInfo(enemyPool.EnemyEncounterInfos[i]);
+        }
+
+        public static EnemyPool ReadEnemyPool(this Reader reader)
+        {
+            EnemyPool enemyPool = new EnemyPool();
+
+            enemyPool.AverageLevelReq = reader.ReadSingle();
+
+            byte enemyEncounterInfoCount = reader.ReadUInt8Unpacked();
+            enemyPool.EnemyEncounterInfos = new EnemyEncounterInfo[enemyEncounterInfoCount];
+            for (int i = 0; i < enemyEncounterInfoCount; i++)
+                enemyPool.EnemyEncounterInfos[i] = reader.ReadEnemyEncounterInfo();
+
+            return enemyPool;
+        }
+
+        public static void WriteEnemyEncounterInfo(this Writer writer, EnemyEncounterInfo eei)
+        {
+            writer.WriteUInt8Unpacked((byte) eei.EnemyId);
+            writer.WriteUInt8Unpacked((byte) eei.EncounterWeight);
+        }
+
+        public static EnemyEncounterInfo ReadEnemyEncounterInfo(this Reader reader)
+        {
+            EnemyEncounterInfo eei = new EnemyEncounterInfo
+            {
+                EnemyId = reader.ReadUInt8Unpacked(),
+                EncounterWeight = reader.ReadUInt8Unpacked(),
+            };
+
+            return eei;
+        }
     }
 }

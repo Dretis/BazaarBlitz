@@ -67,11 +67,11 @@ public class StampWildcard : MapNode
         if(p.storeCount > 0)
         {
             m_AskRenovateStore.RaiseEvent(p);
-            GameplayTest.instance.expectedPhase = GamePhase.EndTurn;
+            GameplayTest.Instance.expectedPhase = GamePhase.EndTurn;
         }
         else
         {
-            GameplayTest.instance.phase = GamePhase.EndTurn;
+            GameplayTest.Instance.phase = GamePhase.EndTurn;
         }
     }
 

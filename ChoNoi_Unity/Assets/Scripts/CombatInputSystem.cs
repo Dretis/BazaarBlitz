@@ -61,7 +61,7 @@ public class CombatInputSystem : MonoBehaviour
         //var player1Config = PlayerConfigurationManager.instance.GetPlayerConfig(combatManager.player1.id);
         //player1input = player1Config.Input;
         //player1input = GameplayTest.instance.GetInputController(combatManager.player1.id);
-        player1input = GameplayTest.instance.GetInputController(combatManager.player1.id).PlayerInput;
+        player1input = GameplayTest.Instance.GetInputController(combatManager.player1.id).PlayerInput;
 
         if (!combatManager.player2.isEnemy)
         {
@@ -69,7 +69,7 @@ public class CombatInputSystem : MonoBehaviour
             //var player2Config = PlayerConfigurationManager.instance.GetPlayerConfig(combatManager.player2.id);
             //player2input = player2Config.Input;
             //player2input = GameplayTest.instance.GetInputController(combatManager.player2.id);
-            player2input = GameplayTest.instance.GetInputController(combatManager.player2.id).PlayerInput;
+            player2input = GameplayTest.Instance.GetInputController(combatManager.player2.id).PlayerInput;
         }
 
         // Case when both players share a controller

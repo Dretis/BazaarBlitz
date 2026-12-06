@@ -345,7 +345,7 @@ public class UIPromptManager : MonoBehaviour
     {
         //ClearInputText();
 
-        if (GameplayTest.instance.phase == GameplayTest.GamePhase.PickDirection)
+        if (GameplayTest.Instance.phase == GameplayTest.GamePhase.PickDirection)
         {
             DisplayMoveAroundPrompt();
             //fuck ass way for ITM to not show while exiting freeview during pickdirection
@@ -733,7 +733,7 @@ public class UIPromptManager : MonoBehaviour
 
     private void OnWarpOver(EntityPiece ep)
     {
-        if (GameplayTest.instance.expectedPhase == GameplayTest.GamePhase.InitialTurnMenu)
+        if (GameplayTest.Instance.expectedPhase == GameplayTest.GamePhase.InitialTurnMenu)
         {
             DisplayInitialMenu();
         }

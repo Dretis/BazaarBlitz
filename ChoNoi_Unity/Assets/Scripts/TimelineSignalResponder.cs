@@ -149,7 +149,7 @@ public class TimelineSignalResponder : MonoBehaviour
     */
     private void OnLandOnWarpNode(MapNode m)
     {
-        if (assignedPlayer != GameplayTest.instance.currentPlayer) return;
+        if (assignedPlayer != GameplayTest.Instance.currentPlayer) return;
 
         if (m is WarpNode)
         {
@@ -163,7 +163,7 @@ public class TimelineSignalResponder : MonoBehaviour
 
     private void OnWarpByItem(MapNode m)
     {
-        if (assignedPlayer != GameplayTest.instance.currentPlayer) return;
+        if (assignedPlayer != GameplayTest.Instance.currentPlayer) return;
 
         destination = m;
         warpedByItem = true;
@@ -218,7 +218,7 @@ public class TimelineSignalResponder : MonoBehaviour
         Debug.Log($"SignalStartedWarping");
         //m_StartedWarping.RaiseEvent();
         Debug.Log($"{assignedPlayer} is warping to {destination.name}");
-        GameplayTest.instance.phase = GameplayTest.GamePhase.IncidentHappening;
+        GameplayTest.Instance.phase = GameplayTest.GamePhase.IncidentHappening;
 
         m_WarpStarted.RaiseEvent(assignedPlayer);
     }
@@ -230,7 +230,7 @@ public class TimelineSignalResponder : MonoBehaviour
 
     public void SignalWarpOver()
     {
-        GameplayTest.instance.phase = GameplayTest.instance.expectedPhase;
+        GameplayTest.Instance.phase = GameplayTest.Instance.expectedPhase;
         if (warpedByItem)
         {
             FinishUsedItem();
@@ -244,7 +244,7 @@ public class TimelineSignalResponder : MonoBehaviour
         //Debug.Log($"SignalLevelUpStarted");
         //m_StartedWarping.RaiseEvent();
         //Debug.Log($"{assignedPlayer} has leveled up");
-        GameplayTest.instance.phase = GameplayTest.GamePhase.IncidentHappening;
+        GameplayTest.Instance.phase = GameplayTest.GamePhase.IncidentHappening;
 
         //m_WarpStarted.RaiseEvent(assignedPlayer);
     }
@@ -279,7 +279,7 @@ public class TimelineSignalResponder : MonoBehaviour
     public void GameFinished()
     {
         Debug.Log("Game done LOL");
-        GameplayTest.instance.phase = GameplayTest.GamePhase.GameOver;
+        GameplayTest.Instance.phase = GameplayTest.GamePhase.GameOver;
         //m_GameFinished.OnEventRaised();
     }
     #endregion Signals

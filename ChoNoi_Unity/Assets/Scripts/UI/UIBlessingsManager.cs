@@ -138,7 +138,7 @@ public class UIBlessingsManager : MonoBehaviour
         m_ExitBlessingsTree.RaiseEvent();
 
         m_EnterStatAllocation.RaiseEvent(p);
-        GameplayTest.instance.phase = GameplayTest.GamePhase.LevelUp;
+        GameplayTest.Instance.phase = GameplayTest.GamePhase.LevelUp;
         //ApplyItemEffectsOnTurnStart(p);
     }
 

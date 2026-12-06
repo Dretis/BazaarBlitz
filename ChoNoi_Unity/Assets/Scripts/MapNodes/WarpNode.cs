@@ -33,8 +33,8 @@ public class WarpNode : MapNode
         if (destinationNode == null) return;
         Debug.Log($"Landed on a Warp Node - {name}");
 
-        GameplayTest.instance.phase = GamePhase.IncidentHappening;
-        GameplayTest.instance.expectedPhase = GamePhase.EndTurn;
+        GameplayTest.Instance.phase = GamePhase.IncidentHappening;
+        GameplayTest.Instance.expectedPhase = GamePhase.EndTurn;
 
         m_LandOnWarpNode.RaiseEvent(this); // tell others this is where you landed
     }

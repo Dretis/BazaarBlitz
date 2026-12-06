@@ -19,6 +19,7 @@ public class EntityPiece : MonoBehaviour
     // - Remove all logic variables and functions
     // - Move animation functions/script into this?
     // - Rename to 'EntityVisual' or 'EntityOverworldVisual'
+    private bool _hasInitialized;
     private GameplayTest _gameplayTest;
 
     [SerializeField] private TimelineSignalResponder _timelineSignalResponder;
@@ -127,10 +128,11 @@ public class EntityPiece : MonoBehaviour
         healingNumberInitialPos = floatingHealingNumber.transform.position;
     }
 
-    public void Initialize(PlayerState ps, GameplayTest gt)
+    public void Initialize(PlayerState ps)
     {
-        _gameplayTest = gt;
-        _timelineSignalResponder.Initialize(ps, gt);
+        _hasInitialized = true;
+        //_gameplayTest = gt;
+        //_timelineSignalResponder.Initialize(ps, gt);
 
         // Setup all the visual shit for this player in-game
         var colorPal = ps.CosmeticData.EntityPalette;
@@ -145,12 +147,32 @@ public class EntityPiece : MonoBehaviour
         pBoatLoader.SetInspectorPalette(boatPal);
 
         //transform.position = ps.EntityData.InitialNode.transform.position;
-        transform.position = gt.BoardNodeManager.NodeDictionary[ps.EntityData.InitialNodeId].transform.position;
+        //transform.position = gt.BoardNodeManager.NodeDictionary[ps.EntityData.InitialNodeId].transform.position;
+        var isInitialNode = BoardNodeManager.Instance.TryGetNode(ps.EntityData.InitialNodeId, out BoardNode node);
+        if(isInitialNode)
+            transform.position = node.transform.position;
     }
 
     private void DisplayEntityFromGameState(FrameGameState gameState)
     {
         //if(gameState.NewState.CurrPlayerId != id) return;
+        // Safety guard: ignore empty states if Raised prematurely
+        if (gameState.NewState.Players == null || gameState.NewState.Players.Length == 0) return;
+
+        // One-time setup on the very first valid GameState
+        //if (!_hasInitialized)
+        //{
+        //    if(gameState.NewState.Players.Length >= id)
+        //        Initialize(gameState.NewState.Players[id]);
+        //    else
+        //        gameObject.SetActive(false);
+        //    //_hasInitialized = true;
+        //}
+        //if (gameState.PrevState.Players is null || gameState.NewState.Players is null) return;
+        //Debug.Log($"{gameObject.name} - PrevState.Players.Length = {gameState.PrevState.Players.Length} | NewState.Players.Length {gameState.NewState.Players.Length}");
+        //if (gameState.PrevState.Players.Length <= 0 || gameState.NewState.Players.Length <= 0) return;
+        //if (gameState.PrevState.Players.Length < id) return;
+        //if (gameState.NewState.Players.Length < id) return;
         if (isEnemy) return; // temp
         if (!gameState.DidChangePhases()) return;
         var prevPlayer = gameState.PrevState.Players[id].EntityData;
@@ -221,6 +243,7 @@ public class EntityPiece : MonoBehaviour
     #region Animation Region
     private void AnimateEntityFromGameState(FrameGameState gameState)
     {
+        if (!_hasInitialized) return;
         if (!gameState.DidChangePhases()) return;
 
         var prevPlayer = gameState.PrevState.Players[id].EntityData;
@@ -463,11 +486,12 @@ public class EntityPiece : MonoBehaviour
 
     private void MoveEntityToNode(EntityData ed)
     {
-        if (_gameplayTest.BoardNodeManager.NodeDictionary.TryGetValue(ed.OccupiedNodeId, out BoardNode nodeObject))
+        //if (_gameplayTest.BoardNodeManager.NodeDictionary.TryGetValue(ed.OccupiedNodeId, out BoardNode nodeObject))
+        if (BoardNodeManager.Instance.TryGetNode(ed.OccupiedNodeId, out BoardNode node))
         {
             if (_moveMotion.IsPlaying()) _moveMotion.Complete();
 
-            _moveMotion = LMotion.Create(transform.position, nodeObject.transform.position, 0.25f)
+            _moveMotion = LMotion.Create(transform.position, node.transform.position, 0.25f)
                 .WithEase(Ease.OutQuint)
                 //.WithEase(Ease.OutBack)
                 .BindToPosition(transform);

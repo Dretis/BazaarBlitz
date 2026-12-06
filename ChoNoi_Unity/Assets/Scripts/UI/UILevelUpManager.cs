@@ -317,7 +317,7 @@ public class UILevelUpManager : MonoBehaviour
             remainingSP.text = $"<size=72>{currentPlayer.unspentLevelUpPoints}</size>\nSP";
 
             Debug.Log("selctedDie = " + selectedDie);
-            if (selectedDie + 2 >= GameplayTest.instance.costArray.Length)
+            if (selectedDie + 2 >= GameplayTest.Instance.costArray.Length)
             {
                 tooltipText.text = $"This <sprite={(int)diceType}> die face cannot be augmented further!";
             }
@@ -325,10 +325,10 @@ public class UILevelUpManager : MonoBehaviour
             {
                 tooltipText.text = $"Increase <sprite={(int)diceType}> <color=white>[{selectedDie+1}]</color> to <color=white>[{selectedDie + 2}]</color> for ";
 
-                if (GameplayTest.instance.currentPlayer.unspentLevelUpPoints < GameplayTest.instance.costArray[selectedDie + 1])
-                    tooltipText.text += $"<color=red>{GameplayTest.instance.costArray[selectedDie + 1]} SP</color>.";
+                if (GameplayTest.Instance.currentPlayer.unspentLevelUpPoints < GameplayTest.Instance.costArray[selectedDie + 1])
+                    tooltipText.text += $"<color=red>{GameplayTest.Instance.costArray[selectedDie + 1]} SP</color>.";
                 else
-                    tooltipText.text += $"<color=#8AEFFF>{GameplayTest.instance.costArray[selectedDie + 1]} SP</color>.";
+                    tooltipText.text += $"<color=#8AEFFF>{GameplayTest.Instance.costArray[selectedDie + 1]} SP</color>.";
             }
             
             if (currentPlayer.unspentLevelUpPoints <= 0)

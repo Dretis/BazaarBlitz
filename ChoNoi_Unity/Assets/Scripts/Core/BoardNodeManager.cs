@@ -5,6 +5,8 @@ using UnityEngine;
 
 public class BoardNodeManager : MonoBehaviour
 {
+    public static BoardNodeManager Instance { get; private set; }
+
     private GameplayTest _gameplayTest; // Unneeded?
 
     public NodeInfoDatabase Database; // may need to be static? shouldnt ever change after initialize
@@ -13,6 +15,11 @@ public class BoardNodeManager : MonoBehaviour
 
     [Header("Debug")]
     [SerializeField] private bool isDebugOn;
+    private void Awake()
+    {
+        Instance = this;
+        Initialize();
+    }
     public void Initialize()
     {
         Database.InitalizeDatabase();
@@ -20,6 +27,7 @@ public class BoardNodeManager : MonoBehaviour
         foreach (Transform child in transform)
         {
             var node = child.GetComponent<BoardNode>();
+            if (node is null) return;
 
             if (!NodeDictionary.ContainsKey(node.BoardNodeData.Id))
             {
@@ -34,7 +42,23 @@ public class BoardNodeManager : MonoBehaviour
         }
     }
 
-    #if UNITY_EDITOR
+    public void RefreshVisuals(GameState gameState)
+    {
+        foreach (Transform child in transform)
+        {
+            var node = child.GetComponent<BoardNode>();
+            if (node is null) return;
+
+            node.OnTypeChanged(gameState);
+        }
+    }
+
+    public bool TryGetNode(int nodeId, out BoardNode node)
+    {
+        return NodeDictionary.TryGetValue(nodeId, out node);
+    }
+
+#if UNITY_EDITOR
     private void OnValidate()
     {
         // DEBUG EDITOR ONLY

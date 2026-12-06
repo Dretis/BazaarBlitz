@@ -32,9 +32,10 @@ public class BoardNode : MonoBehaviour // Network object?
     public void Initialize(BoardNodeManager bnm)
     {
         _boardNodeManager = bnm;
-        StorefrontComponent.Initialize(this);
-        StampComponent.Initialize(_boardNodeManager, this);
-        OnTypeChanged();
+        //StorefrontComponent.Initialize(this);
+        //StampComponent.Initialize(_boardNodeManager, this);
+        //OnTypeChanged();
+        nodeVisual.sprite = _boardNodeManager.Database.GetNodeInfo(BoardNodeData.Type).nodeSprite;
     }
 
     private void OnEnable()
@@ -58,7 +59,7 @@ public class BoardNode : MonoBehaviour // Network object?
 
         if (prevData.Type != newData.Type)
         {
-            OnTypeChanged();
+            OnTypeChanged(gameState.NewState);
         }
 
 
@@ -81,7 +82,7 @@ public class BoardNode : MonoBehaviour // Network object?
             name += $"_{BoardNodeData.StampData.CurrentStampType}";
         }
 
-        if (_boardNodeManager) OnTypeChanged();
+        //if (_boardNodeManager) OnTypeChanged();
 
         if (isDebugOn)
         {
@@ -110,19 +111,26 @@ public class BoardNode : MonoBehaviour // Network object?
         }
     }
     #endif
-    private void OnTypeChanged()
+    public void OnTypeChanged(GameState state)
     {
         nodeVisual.sprite = _boardNodeManager.Database.GetNodeInfo(BoardNodeData.Type).nodeSprite;
+        var nd = state.BoardNodes[Id];
         //StorefrontComponent.HideStoreVisual();
 
         switch (BoardNodeData.Type)
         {
             case NodeType.OpenSpace:
                 // Nothing
+                if(nd.StorefrontData.OwnerId != -1)
+                {
+                    nd.StorefrontData.OwnerId = -1;
+                    StorefrontComponent.HideStoreVisual();
+                    nodeVisual.color = Color.white;
+                }
                 break;
             case NodeType.Storefront:
                 //StorefrontComponent.enabled = true;
-                StorefrontComponent.Initialize(this);
+                StorefrontComponent.Initialize(this, state.Players[BoardNodeData.StorefrontData.OwnerId]);
                 break;
             case NodeType.Exchange:
                 //nodeVisual.sprite = _boardNodeManager.Database.GetNodeInfo(BoardNodeData.Type).nodeSprite;

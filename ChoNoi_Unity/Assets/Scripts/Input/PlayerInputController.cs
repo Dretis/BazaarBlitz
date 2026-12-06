@@ -1,28 +1,30 @@
+using Core;
+using Core.Events;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.DualShock;
+using UnityEngine.InputSystem.Switch;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.InputSystem.XInput;
-using UnityEngine.InputSystem.DualShock;
 using static GameplayTest;
-using UnityEngine.InputSystem.Switch;
-using FishNet.Object;
-using FishNet.Object.Synchronizing;
 
 public class PlayerInputController : NetworkBehaviour
 {
     public readonly SyncVar<int> SourcePlayerId = new(-1);
     [Space]
+    private bool _hasInitialized;
     [SerializeField] private bool _lockInputUntilNextSync;
-    [SerializeField] private string _inputActionString; // just for debugging
-    [SerializeField] private bool _inputIsActive; // just for debugging
+    //[SerializeField] private string _inputActionString; // just for debugging
+    //[SerializeField] private bool _inputIsActive; // just for debugging
     //[SerializeField] private string _inputActionString; // just for debugging
     
-    private PlayerState _playerState;
-    private GameplayTest _gameplayTest;
+    //private PlayerState _playerState;
+    [SerializeField] private GameplayTest _gameplayTest;
     public PlayerInput PlayerInput => playerInput;
 
     [SerializeField] private CurrentDevice device;
@@ -38,6 +40,9 @@ public class PlayerInputController : NetworkBehaviour
         PS,
         Switch
     }
+    [Header("Listen on GameState Channel")]
+    public GameStateEventChannelSO _gameStateEvent;
+
     [Header("Broadcast on Event Channels")]
 
     public Vector2EventChannelSO m_FreeviewReticleMove;
@@ -90,12 +95,37 @@ public class PlayerInputController : NetworkBehaviour
     {
         base.OnStartClient();
 
-        //_gameplayTest = FindFirstObjectByType<GameplayTest>();
+        _gameplayTest = FindFirstObjectByType<GameplayTest>();
 
         if (!IsOwner)
         {
+            Debug.Log($"{name} | This is not mine!");
             playerInput.enabled = false;
         }
+        else
+        {
+            SourcePlayerId.OnChange += OnSourcePlayerIdChanged;
+
+            //if (_gameplayTest == null) _gameplayTest = GameplayTest.Instance;
+
+            Initialize();
+        }
+    }
+
+    public override void OnStopClient()
+    {
+        base.OnStopClient();
+
+        if (IsOwner)
+        {
+            SourcePlayerId.OnChange -= OnSourcePlayerIdChanged;
+        }
+    }
+
+    private void OnSourcePlayerIdChanged(int prev, int next, bool asServer)
+    {
+        Debug.Log($"[Client] PIC assigned to source player ID = {next} (was {prev})");
+
     }
     private bool CanCurrentlyAct()
     {
@@ -114,10 +144,10 @@ public class PlayerInputController : NetworkBehaviour
         _gameplayTest.RequestQueueCommandServerRpc(cmd);
     }
 
-    public void Initialize(PlayerState ps, GameplayTest gt)
+    public void Initialize()
     {
-        _playerState = ps;
-        _gameplayTest = gt;
+        //_playerState = ps;
+        //_gameplayTest = gt;
 
         //var e = GetComponentInChildren<EventSystemEnabler>();
         //e.DisablePlayerCanvases();
@@ -130,19 +160,21 @@ public class PlayerInputController : NetworkBehaviour
         playerInput.SwitchCurrentActionMap("Inactive");
         playerInput.currentActionMap.Enable();
 
-        _inputActionString = playerInput.currentActionMap.name;
+        //_inputActionString = playerInput.currentActionMap.name;
+        _hasInitialized = true;
         //AssignPlayerToController();
     }
 
     // temp delete for real builds
-    private void Update()
-    {
-        _inputActionString = playerInput.currentActionMap.name;
-        _inputIsActive = playerInput.isActiveAndEnabled;
-    }
+    //private void Update()
+    //{
+    //    _inputActionString = playerInput.currentActionMap.name;
+    //    _inputIsActive = playerInput.isActiveAndEnabled;
+    //}
 
     private void OnEnable()
     {
+        _gameStateEvent.OnEventRaised += SwitchActionMapOnStateChange;
         //m_EnableFreeview.OnEventRaised += FreeviewEnabled;
         //m_DisableFreeview.OnEventRaised += FreeviewDisabled;
 
@@ -191,6 +223,8 @@ public class PlayerInputController : NetworkBehaviour
 
     private void OnDisable()
     {
+        _gameStateEvent.OnEventRaised -= SwitchActionMapOnStateChange;
+
         //m_EnableFreeview.OnEventRaised -= FreeviewEnabled;
         //m_DisableFreeview.OnEventRaised -= FreeviewDisabled;
 
@@ -237,11 +271,57 @@ public class PlayerInputController : NetworkBehaviour
         m_ReturnToMainMenu.OnEventRaised -= OnReturnToMainMenu;
     }
 
+    private void SwitchActionMapOnStateChange(FrameGameState state)
+    {
+        if (!_hasInitialized || !IsOwner) return;
+        //Debug.Log("guh");
+        if (state.NewState.GamePhase is not GamePhase.CombatTime)
+        {
+            if (state.NewState.CurrPlayerId == SourcePlayerId.Value ||
+                SourcePlayerId.Value == -1)
+            {
+                // Current Player
+                //Debug.Log($"guh | {state.NewState.GamePhase}");
+                SwitchActionMapRewrite(state.NewState.GamePhase);
+            }
+            else
+            {
+                SwitchActionMapRewrite(GamePhase.None);
+            }
+        }
+        else
+        {
+            var playerIsCurrentlyFighting = false;
+
+            foreach (var team in state.NewState.CurrentCombatInstance.Teams)
+            {
+                for (int j = 0; j < team.Fighters.Length; j++)
+                {
+                    if (team.Fighters[j].EntityId == SourcePlayerId.Value ||
+                        SourcePlayerId.Value == -1)
+                    {
+                        //_inputControllers[i].SwitchActionMapCombat(_currentGameState.CurrentCombatInstance.Fighters[j].FighterPhase);
+                        playerIsCurrentlyFighting = true;
+                        SwitchActionMapCombat(team.Fighters[j].FighterPhase);
+                        return;
+                    }
+                }
+
+                if (playerIsCurrentlyFighting) break;
+            }
+
+            if (!playerIsCurrentlyFighting)
+            {
+                SwitchActionMapCombat(FighterPhase.None); // not in current fight
+            }
+        }
+    }
+
     #region 'Inital Turn Menu' Action Map
     private void OnView()
     {
         //if (!CanCurrentlyAct()) return;
-        Debug.Log("View pressed as message");
+        Debug.Log($"Player [{playerInput.playerIndex}] | View pressed as message");
         //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.View));
         //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.View));
         SendCommand(GameCommand.ITM_View());
@@ -250,7 +330,7 @@ public class PlayerInputController : NetworkBehaviour
     private void OnRoll()
     {
         //var p = GameplayTest.instance.currentPlayer;
-        Debug.Log("Roll pressed as message");
+        Debug.Log($"Player [{playerInput.playerIndex}] | Roll pressed as message");
         previousGamePhase = GamePhase.InitialTurnMenu;
 
         //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Roll));
@@ -264,7 +344,7 @@ public class PlayerInputController : NetworkBehaviour
     private void OnInv()
     {
         //if (!CanCurrentlyAct()) return;
-        Debug.Log("Inv pressed as message");
+        Debug.Log($"Player [{playerInput.playerIndex}] | pressed as message");
 
         //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Inv));
         //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.Inv));
@@ -274,7 +354,7 @@ public class PlayerInputController : NetworkBehaviour
     private void OnBuild()
     {
         if (!CanCurrentlyAct()) return;
-        Debug.Log("Build presed");
+        Debug.Log($"Player [{playerInput.playerIndex}] | Build presed");
 
         //_gameplayTest.QueueCommand(new ITMCommand(ITMCommand.ITMAction.Build));
         //SendCommand(new ITMCommand(SourcePlayerId.Value, ITMCommand.ITMAction.Build));
@@ -302,13 +382,13 @@ public class PlayerInputController : NetworkBehaviour
     private void OnNavigate(InputValue value)
     {
         if (!CanCurrentlyAct()) return;
-        Debug.Log($"Player ID: {playerInput.playerIndex} - PS ID: {_playerState.Id} | UI Action Map | Navigating... | {value.Get()}");
+        Debug.Log($"Player ID: {playerInput.playerIndex} - PS ID: {SourcePlayerId.Value} | UI Action Map | Navigating... | {value.Get()}");
     }
     
     private void OnSubmit()
     {
         if (!CanCurrentlyAct()) return;
-        Debug.Log($"Player ID: {playerInput.playerIndex} - PS ID: {_playerState.Id} | UI Action Map | Submiting...");
+        Debug.Log($"Player ID: {playerInput.playerIndex} - PS ID: {SourcePlayerId.Value} | UI Action Map | Submiting...");
     }
     private void OnCancel()
     {
@@ -542,7 +622,7 @@ public class PlayerInputController : NetworkBehaviour
     {
         if (!CanCurrentlyAct()) return;
         //if()
-        Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {_playerState.Id}| " + "P1 Up action pressed");
+        Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {SourcePlayerId.Value}| " + "P1 Up action pressed");
         //m_PlayerActionSelected.RaiseEvent(assignedPlayer, 1);
         TryRumbling(0.5f, .25f, .15f);
         SendCommand(GameCommand.CombatAction(0));
@@ -552,7 +632,7 @@ public class PlayerInputController : NetworkBehaviour
     private void OnRightAction()
     {
         if (!CanCurrentlyAct()) return;
-        Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {_playerState.Id}| " + "P1 Right action pressed");
+        Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {SourcePlayerId.Value}| " + "P1 Right action pressed");
         //m_PlayerActionSelected.RaiseEvent(assignedPlayer, 0);
         TryRumbling(0.5f, .25f, .15f);
         SendCommand(GameCommand.CombatAction(1));
@@ -563,7 +643,7 @@ public class PlayerInputController : NetworkBehaviour
     private void OnDownAction()
     {
         if (!CanCurrentlyAct()) return;
-        Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {_playerState.Id}| " + "P1 Down action pressed");
+        Debug.Log($"CONFIG[{playerInput.playerIndex}] ps.id = {SourcePlayerId.Value}| " + "P1 Down action pressed");
         //m_PlayerActionSelected.RaiseEvent(assignedPlayer, 2);
         TryRumbling(0.5f, .25f, .15f);
         SendCommand(GameCommand.CombatAction(2));
@@ -611,14 +691,14 @@ public class PlayerInputController : NetworkBehaviour
     #region 'Inactive' Action Map
     private void OnQuack()
     {
-        Debug.Log($"Inactive | Player [{_playerState.Id}] quacked!");
+        Debug.Log($"Inactive | Player [{SourcePlayerId.Value}] quacked!");
     }
     #endregion
 
     #region 'Standby' Action Map
     private void OnSkip()
     {
-        Debug.Log($"Standby | Player [{_playerState.Id}] wants to skip!!");
+        Debug.Log($"Standby | Player [{SourcePlayerId.Value}] wants to skip!!");
     }
     #endregion
     public void SwitchActionMap(GameplayTest.GamePhase phase)
@@ -628,7 +708,7 @@ public class PlayerInputController : NetworkBehaviour
         m_ReleasePlayerInfo.RaiseEvent(); //temporary fix for holding down
 
         playerInput.currentActionMap.Disable();
-        GameplayTest.instance.phase = phase;
+        GameplayTest.Instance.phase = phase;
         switch (phase)
         {
             // Pick choices
@@ -720,9 +800,11 @@ public class PlayerInputController : NetworkBehaviour
     
     public void SwitchActionMapRewrite(GamePhase phase)
     {
+        //Debug.Log($"{playerInput.currentActionMap.name}");
         var desiredActionMapName = phase switch
         {
             // Pick choices
+            GamePhase.None => "Inactive",
             GamePhase.InitialTurnMenu => "Initial Turn Menu",
             GamePhase.RaycastTargetSelection => ("Freeview"),
             GamePhase.Freeview => ("Freeview"),
@@ -753,7 +835,7 @@ public class PlayerInputController : NetworkBehaviour
             _ => String.Empty
         };
         
-        if (!playerInput.inputIsActive || playerInput.currentActionMap.name is "Inactive") return;
+        //if (!playerInput.inputIsActive || playerInput.currentActionMap.name is "Inactive") return;
 
         if (desiredActionMapName == String.Empty)
         {
@@ -771,11 +853,12 @@ public class PlayerInputController : NetworkBehaviour
         currActionMap = playerInput.currentActionMap;
         
         Debug.Log($"Player [{playerInput.playerIndex}] | {playerInput.currentActionMap}");
-        _inputActionString = $"Player [{playerInput.playerIndex}] - {playerInput.currentActionMap}";
+        //_inputActionString = $"Player [{playerInput.playerIndex}] - {playerInput.currentActionMap}";
         //Debug.Log($"currActionMap | {currActionMap}");
     }
     public void SwitchActionMapCombat(FighterPhase phase)
     {
+        //Debug.Log($"{playerInput.currentActionMap.name}");
         var desiredActionMapName = phase switch
         {
             FighterPhase.None => "Inactive",
@@ -792,8 +875,7 @@ public class PlayerInputController : NetworkBehaviour
 
         if (!playerInput.inputIsActive) return;
 
-        if (desiredActionMapName == String.Empty ||
-            desiredActionMapName == "Inactive")
+        if (desiredActionMapName == String.Empty)
         {
             return;
         }
@@ -809,11 +891,12 @@ public class PlayerInputController : NetworkBehaviour
         currActionMap = playerInput.currentActionMap;
 
         Debug.Log($"Player [{playerInput.playerIndex}] | {playerInput.currentActionMap}");
-        _inputActionString = $"Player [{playerInput.playerIndex}] - {playerInput.currentActionMap}";
+        //_inputActionString = $"Player [{playerInput.playerIndex}] - {playerInput.currentActionMap}";
         //Debug.Log($"currActionMap | {currActionMap}");
     }
 
     // change this function later
+    /*
     public void SetCurrentPlayer(int id)
     {
         var e = GetComponentInChildren<EventSystemEnabler>();
@@ -842,7 +925,7 @@ public class PlayerInputController : NetworkBehaviour
             if (e != null) e.EnablePlayerCanvases();
         }
     }
-
+    */
     private void TryRumbling(float lowFreq, float highFreq, float delay)
     {
         if (playerInput.currentControlScheme == "Gamepad")
@@ -887,7 +970,7 @@ public class PlayerInputController : NetworkBehaviour
         //playerInput.uiInputModule.actionsAsset = playerInput.actions;
 
         if (previousGamePhase == GamePhase.RenovateTime) previousGamePhase = GamePhase.EncounterTime;
-        else previousGamePhase = instance.phase;
+        else previousGamePhase = Instance.phase;
 
         Debug.Log("prev phase = " + previousGamePhase);
         SwitchActionMap(GamePhase.RenovateTime);
@@ -954,7 +1037,7 @@ public class PlayerInputController : NetworkBehaviour
     private void OnWarpOver(EntityPiece p)
     {
         if (assignedPlayer == p
-            && GameplayTest.instance.phase != GamePhase.EndTurn)
+            && GameplayTest.Instance.phase != GamePhase.EndTurn)
         {
             playerInput.ActivateInput();
             Debug.Log($"OnWarpOver | Player ID: {playerInput.playerIndex} activated input.");
@@ -970,7 +1053,7 @@ public class PlayerInputController : NetworkBehaviour
 
     private void OnLandOnCoconutTree(MapNode node)
     {
-        if (assignedPlayer == GameplayTest.instance.currentPlayer)
+        if (assignedPlayer == GameplayTest.Instance.currentPlayer)
         {
             playerInput.DeactivateInput();
             Debug.Log($"OnLandOnCoconutTree | Player ID: {playerInput.playerIndex} deactivated input.");
@@ -1131,7 +1214,7 @@ public class PlayerInputController : NetworkBehaviour
     private bool IsTheCurrentPlayer()
     {
         // I am the current player. (or not)
-        return GameplayTest.instance.currentPlayer == assignedPlayer;
+        return GameplayTest.Instance.currentPlayer == assignedPlayer;
     }
 
     private void OnReturnToMainMenu()

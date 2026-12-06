@@ -182,7 +182,7 @@ public class SpinDiceInfoHolder : MonoBehaviour
 
     private void OnDiceRollUndo(EntityPiece p)
     {
-        if (GameplayTest.instance.currentPlayer != assignedPlayer) return;
+        if (GameplayTest.Instance.currentPlayer != assignedPlayer) return;
 
         if (isChildDie)
         {
@@ -215,7 +215,7 @@ public class SpinDiceInfoHolder : MonoBehaviour
 
     private void OnChangeToMoveDie(int i)
     {
-        if (GameplayTest.instance.currentPlayer != assignedPlayer) return;
+        if (GameplayTest.Instance.currentPlayer != assignedPlayer) return;
 
         if (i == index)
         {
@@ -231,7 +231,7 @@ public class SpinDiceInfoHolder : MonoBehaviour
 
     private void OnEnterLevelUp(EntityPiece p)
     {
-        if (GameplayTest.instance.currentPlayer != assignedPlayer) return;
+        if (GameplayTest.Instance.currentPlayer != assignedPlayer) return;
         DiceDisappear(scaleDuration);
     }
 

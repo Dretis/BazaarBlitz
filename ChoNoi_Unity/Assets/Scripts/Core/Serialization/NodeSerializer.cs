@@ -12,20 +12,20 @@ namespace Core
             writer.WriteInt32(value.Id);
             writer.WriteUInt8Unpacked((byte)value.Type);
 
-            // Deployable state (Only send owner ID if a deployable actually exists)
+            // Only send owner ID if a deployable actually exists
             writer.WriteUInt8Unpacked((byte)value.Deployable);
             if (value.Deployable != Deployable.None)
             {
                 writer.WriteInt32(value.DeployableOwnerId);
             }
 
-            // Neighbors (North, East, South, West)
+            // Neighbors
             writer.WriteNearbyNodeData(value.NorthNode);
             writer.WriteNearbyNodeData(value.EastNode);
             writer.WriteNearbyNodeData(value.SouthNode);
             writer.WriteNearbyNodeData(value.WestNode);
 
-            // Conditional Type-Specific Data
+            // Conditional Type-Specific Data, implement rest of the types
             if (value.Type is NodeType.Storefront)
             {
                 writer.WriteStorefrontData(value.StorefrontData);

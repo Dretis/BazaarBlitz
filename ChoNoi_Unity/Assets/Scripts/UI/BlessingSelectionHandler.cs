@@ -61,7 +61,7 @@ public class BlessingSelectionHandler : MonoBehaviour, ISubmitHandler, IPointerC
     public void OnSubmit(BaseEventData eventData)
     {
         if(!isSelectable) return;
-        var p = GameplayTest.instance.currentPlayer;
+        var p = GameplayTest.Instance.currentPlayer;
         if (PlayerCanRecieveBlessing(p))
         {
             if (IsPlayersFirstBlessing(p))

@@ -59,6 +59,6 @@ public class IncidentTrain : MonoBehaviour
     public void SignalIncidentOver()
     {
         Debug.Log("Cutscene Incident over");
-        instance.incidentIsPlaying = false;
+        Instance.incidentIsPlaying = false;
     }
 }

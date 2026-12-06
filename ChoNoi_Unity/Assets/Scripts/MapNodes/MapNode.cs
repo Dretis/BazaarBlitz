@@ -124,7 +124,7 @@ public class MapNode : MonoBehaviour
 
     public void SignalUpgradeOver()
     {
-        GameplayTest.instance.phase = GameplayTest.instance.expectedPhase;
-        Debug.Log($"SignalUpgradeOver - {name} | ExpectedPhase = {GameplayTest.instance.expectedPhase}");
+        GameplayTest.Instance.phase = GameplayTest.Instance.expectedPhase;
+        Debug.Log($"SignalUpgradeOver - {name} | ExpectedPhase = {GameplayTest.Instance.expectedPhase}");
     }
 }

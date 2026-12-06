@@ -49,16 +49,16 @@ public class ScoreManager : MonoBehaviour
     //public PlayerEventChannelSO m_FinishStockingStore;
     //public VoidEventChannelSO m_FinishedUsedItem;
 
-    public PlayerEventChannelSO m_PassedByStamp;
-    public StampEventChannelSO m_UndoPassByStamp;
+    //public PlayerEventChannelSO m_PassedByStamp;
+    //public StampEventChannelSO m_UndoPassByStamp;
 
-    public VoidEventChannelSO m_PassByPawnShop;
-    public PlayerEventChannelSO m_UndoPassByPawnShop;
+    //public VoidEventChannelSO m_PassByPawnShop;
+    //public PlayerEventChannelSO m_UndoPassByPawnShop;
 
     public VoidEventChannelSO m_ExitLevelUp;
     public ItemEventChannelSO m_PlayerPickedFirstBlessing;
 
-    public PlayerEventChannelSO m_RefreshedActiveEffects;
+    //public PlayerEventChannelSO m_RefreshedActiveEffects;
 
     public PlayerEventChannelSO m_PlayerWon;
 
@@ -80,16 +80,16 @@ public class ScoreManager : MonoBehaviour
         //m_FinishStockingStore.OnEventRaised += OnFinishStockingStore;
         //m_FinishedUsedItem.OnEventRaised += OnFinishedUsedItem;
 
-        m_PassedByStamp.OnEventRaised += OnPassedByStamp;
-        m_UndoPassByStamp.OnEventRaised += OnUndoPassByStamp;
+        //m_PassedByStamp.OnEventRaised += OnPassedByStamp;
+        //m_UndoPassByStamp.OnEventRaised += OnUndoPassByStamp;
 
-        m_PassByPawnShop.OnEventRaised += OnPassByPawnShop;
-        m_UndoPassByPawnShop.OnEventRaised += OnUndoPassByPawnShop;
+        //m_PassByPawnShop.OnEventRaised += OnPassByPawnShop;
+        //m_UndoPassByPawnShop.OnEventRaised += OnUndoPassByPawnShop;
 
         m_ExitLevelUp.OnEventRaised += OnExitLevelUp;
         m_PlayerPickedFirstBlessing.OnEventRaised += OnPlayerPickedFirstBlessing;
 
-        m_RefreshedActiveEffects.OnEventRaised += OnRefreshedActiveEffects;
+        //m_RefreshedActiveEffects.OnEventRaised += OnRefreshedActiveEffects;
 
         m_PlayerWon.OnEventRaised += OnPlayerWon;
     }
@@ -112,16 +112,16 @@ public class ScoreManager : MonoBehaviour
         //m_FinishStockingStore.OnEventRaised -= OnFinishStockingStore;
         //m_FinishedUsedItem.OnEventRaised -= OnFinishedUsedItem;
 
-        m_PassedByStamp.OnEventRaised -= OnPassedByStamp;
-        m_UndoPassByStamp.OnEventRaised -= OnUndoPassByStamp;
+        //m_PassedByStamp.OnEventRaised -= OnPassedByStamp;
+        //m_UndoPassByStamp.OnEventRaised -= OnUndoPassByStamp;
 
-        m_PassByPawnShop.OnEventRaised -= OnPassByPawnShop;
-        m_UndoPassByPawnShop.OnEventRaised -= OnUndoPassByPawnShop;
+        //m_PassByPawnShop.OnEventRaised -= OnPassByPawnShop;
+        //m_UndoPassByPawnShop.OnEventRaised -= OnUndoPassByPawnShop;
 
         m_ExitLevelUp.OnEventRaised -= OnExitLevelUp;
         m_PlayerPickedFirstBlessing.OnEventRaised -= OnPlayerPickedFirstBlessing;
 
-        m_RefreshedActiveEffects.OnEventRaised -= OnRefreshedActiveEffects;
+        //m_RefreshedActiveEffects.OnEventRaised -= OnRefreshedActiveEffects;
 
         m_PlayerWon.OnEventRaised -= OnPlayerWon;
     }
@@ -144,16 +144,16 @@ public class ScoreManager : MonoBehaviour
             if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.ItemSelection)
             {
                 playerScoreHandlers[gameState.NewState.CurrPlayerId].ToggleCurrentPlayerEffect(true);
-                UpdateScoreForPlayer(gameState.NewState.CurrentPlayer());
+                UpdateScoreForPlayer(gameState.NewState, gameState.NewState.CurrentPlayer());
             }
 
             if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.PrepStockStore &&
                 gameState.NewState.GamePhase is GameplayTest.GamePhase.InitialTurnMenu)
             {
                 playerScoreHandlers[gameState.NewState.CurrPlayerId].AssignPlayerToScore(gameState.NewState.CurrentPlayer());
-                playerScoreHandlers[gameState.NewState.CurrPlayerId].UpdateScore();
+                playerScoreHandlers[gameState.NewState.CurrPlayerId].UpdateScore(gameState.NewState);
 
-                playerScoreHandlers[gameState.NewState.CurrPlayerId].UpdateInfoInvItems();
+                playerScoreHandlers[gameState.NewState.CurrPlayerId].UpdateInfoInvItems(gameState.NewState);
             }
 
             if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.IncidentHappening)
@@ -169,7 +169,7 @@ public class ScoreManager : MonoBehaviour
             if (gameState.NewState.GamePhase is GameplayTest.GamePhase.EndTurn)
             {
                 playerScoreHandlers[gameState.NewState.CurrPlayerId].ToggleCurrentPlayerEffect(false);
-                UpdateScoreForPlayer(gameState.NewState.CurrentPlayer());
+                UpdateScoreForPlayer(gameState.NewState, gameState.NewState.CurrentPlayer());
             }
 
         }
@@ -184,7 +184,7 @@ public class ScoreManager : MonoBehaviour
             if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.IncidentHappening)
             {
                 // Update score for AFTER any cutscene ends
-                UpdateScoreForPlayer(gameState.NewState.Players[i]);
+                UpdateScoreForPlayer(gameState.NewState, gameState.NewState.Players[i]);
             }
             
             if (gameState.PrevState.Players[i].EntityData.Money !=
@@ -192,7 +192,7 @@ public class ScoreManager : MonoBehaviour
             {
                 Debug.Log($"UIScoreManager | {gameState.NewState.Players[i].EntityData.EntityName}'s money changed!");
                 playerScoreHandlers[i].AssignPlayerToScore(gameState.NewState.Players[i]);
-                playerScoreHandlers[i].UpdateMoney();
+                playerScoreHandlers[i].UpdateMoney(gameState.NewState);
             }
 
             if (gameState.PrevState.Players[i].EntityData.Health !=
@@ -200,7 +200,7 @@ public class ScoreManager : MonoBehaviour
             {
                 Debug.Log($"UIScoreManager | {gameState.NewState.Players[i].EntityData.EntityName}'s HP changed!");
                 playerScoreHandlers[i].AssignPlayerToScore(gameState.NewState.Players[i]);
-                playerScoreHandlers[i].UpdateHealth();
+                playerScoreHandlers[i].UpdateHealth(gameState.NewState);
             }
             
             if (gameState.PrevState.Players[i].EntityData.Experience !=
@@ -208,14 +208,14 @@ public class ScoreManager : MonoBehaviour
             {
                 Debug.Log($"UIScoreManager | {gameState.NewState.Players[i].EntityData.EntityName}'s EXP changed!");
                 playerScoreHandlers[i].AssignPlayerToScore(gameState.NewState.Players[i]);
-                playerScoreHandlers[i].UpdateExp();
+                playerScoreHandlers[i].UpdateExp(gameState.NewState);
             }
             
             if (gameState.DidChangeStamps(i))
             {
                 Debug.Log($"UIScoreManager | {gameState.NewState.Players[i].EntityData.EntityName}'s Stamps changed!");
                 playerScoreHandlers[i].AssignPlayerToScore(gameState.NewState.Players[i]);
-                playerScoreHandlers[i].UpdateHeldStamps();
+                playerScoreHandlers[i].UpdateHeldStamps(gameState.NewState);
             }
 
             //Debug.Log($"UIScoreManager | PREV STAMP#: {gameState.PrevState.Players[i].EntityData.Stamps.Count} | NEW  STAMP#: {gameState.NewState.Players[i].EntityData.Stamps.Count}");
@@ -230,7 +230,7 @@ public class ScoreManager : MonoBehaviour
         for (int i = 0; i < state.Players.Length; i++)
         {
             playerScoreHandlers[i].AssignPlayerToScore(state.Players[i]);
-            playerScoreHandlers[i].InitialScoreSetup();
+            playerScoreHandlers[i].InitialScoreSetup(state);
             playerScoreHandlers[i].ToggleCurrentPlayerEffect(false);
         }
 
@@ -255,7 +255,7 @@ public class ScoreManager : MonoBehaviour
             .WithEase(Ease.OutBack)
             .Bind(x => coinGainLocalScale = x);
 
-        if (!(entity.heldPoints >= GameplayTest.instance.currentRuleset.PointGoal))
+        if (!(entity.heldPoints >= GameplayTest.Instance.currentRuleset.PointGoal))
         {
             entity.coinGainNumber.ShowText($"+{coinGain}<sprite=\"Coin Icon\" index=0> ");
         }
@@ -267,17 +267,17 @@ public class ScoreManager : MonoBehaviour
             .WithEase(Ease.OutQuad)
             .Bind(x => coinGainLocalScale = x);
 
-        entity.coinGainNumber.StartDisappearingText();
+        entity.coinGainNumber.StartDisappearingText(); 
         yield return null;
     }
 
-    private void UpdateScoreForPlayer(PlayerState ps)
+    private void UpdateScoreForPlayer(GameState state, PlayerState ps)
     {
         // Update specific player score on the scoreboard based on their ID.
         playerScoreHandlers[ps.Id].AssignPlayerToScore(ps);
-        playerScoreHandlers[ps.Id].UpdateScore();
+        playerScoreHandlers[ps.Id].UpdateScore(state);
 
-        playerScoreHandlers[ps.Id].RefreshActiveEffects();
+        playerScoreHandlers[ps.Id].RefreshActiveEffects(state);
     }
     private void ShowScoreboard()
     {
@@ -293,32 +293,6 @@ public class ScoreManager : MonoBehaviour
         {
             playerScoreHandler.HideScoreVisual();
         }
-    }
-
-    private void OnPassedByStamp(EntityPiece ps)
-    {
-        var id = ps.id;
-        playerScoreHandlers[id].UpdateHeldStamps();
-    }
-
-    private void OnUndoPassByStamp(Stamp.StampType type)
-    {
-        //var id = currentPlayer.id;
-        //playerScoreHandlers[id].ClearHeldStamps();
-        //playerScoreHandlers[id].UpdateHeldStamps();
-    }
-
-    private void OnPassByPawnShop()
-    {
-        //playerScoreHandlers[currentPlayer.id].ClearHeldStamps();
-    }
-
-    private void OnUndoPassByPawnShop(EntityPiece ps)
-    {
-        var id = ps.id;
-
-        playerScoreHandlers[id].ClearHeldStamps();
-        playerScoreHandlers[id].UpdateHeldStamps();
     }
 
     private void OnHoldPlayerInfo()
@@ -339,14 +313,6 @@ public class ScoreManager : MonoBehaviour
             .WithEase(Ease.OutQuad)
             .WithEase(Ease.OutBack)
             .BindToAnchoredPosition(scoreContainerTransform);
-    }
-
-    private void OnFinishStockingStore(EntityPiece ps)
-    {
-        //UpdateInfoInvItemsForPlayer(ps.id);
-        var id = ps.id;
-        playerScoreHandlers[id].UpdateInfoInvItems();
-        playerScoreHandlers[id].UpdateMoneyInterest();
     }
 
     private void OnExitLevelUp()
@@ -388,8 +354,4 @@ public class ScoreManager : MonoBehaviour
         scoreCanvas.gameObject.SetActive(false);
     }
 
-    private void OnRefreshedActiveEffects(EntityPiece player)
-    {
-        playerScoreHandlers[player.id].RefreshActiveEffects();
-    }
 }

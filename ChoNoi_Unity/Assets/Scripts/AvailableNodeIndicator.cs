@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class AvailableNodeIndicator : MonoBehaviour
 {
-    private GameplayTest _gameplayTest;
+    //private GameplayTest _gameplayTest;
     private Transform target;
 
     [SerializeField] private List<Transform> nodeIndicators = new List<Transform>();
@@ -16,10 +16,10 @@ public class AvailableNodeIndicator : MonoBehaviour
     [Header("Listen on Event Channels")]
     public GameStateEventChannelSO _gameStateEventChannel;
 
-    public void Initialize(GameplayTest gt) 
-    {
-        _gameplayTest = gt;
-    }
+    //public void Initialize(GameplayTest gt) 
+    //{
+    //    _gameplayTest = gt;
+    //}
 
     private void OnEnable()
     {
@@ -97,7 +97,9 @@ public class AvailableNodeIndicator : MonoBehaviour
         var ed = state.CurrentPlayer().EntityData;
         var nodeId = ed.OccupiedNodeId;
 
-        var occupiedNode = _gameplayTest.BoardNodeManager.NodeDictionary[ed.OccupiedNodeId];
+        //var occupiedNode = _gameplayTest.BoardNodeManager.NodeDictionary[ed.OccupiedNodeId];
+        var occupiedNode = BoardNodeManager.Instance.NodeDictionary[ed.OccupiedNodeId];
+        //if (!BoardNodeManager.Instance.TryGetNode(ed.OccupiedNodeId, out BoardNode occupiedNode)) return;
 
         target = occupiedNode.transform;
         transform.position = target.position + nearbyNodesOffset;
@@ -132,7 +134,7 @@ public class AvailableNodeIndicator : MonoBehaviour
                 var id = nearbyNodes[i].Id;
 
                 nodeVisualIndicators[i].enabled = true;
-                nodeIndicators[i].right = _gameplayTest.BoardNodeManager.NodeDictionary[id].transform.position
+                nodeIndicators[i].right = BoardNodeManager.Instance.NodeDictionary[id].transform.position
                                             - nodeIndicators[i].position + nearbyNodesOffset;
                 existingNearbyNodeIds.Add(nearbyNodes[i].Id);
             }

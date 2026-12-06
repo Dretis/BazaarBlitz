@@ -92,14 +92,22 @@ namespace Core
             //Array.Resize(ref CurrentPlayerDataStates, CurrentPlayerDataStates.Length + 1);
             //CurrentPlayerDataStates[^1] = CurrentPlayer().EntityData;
             CurrentPlayerDataStates.Push(DeepCopyEntityData(CurrentPlayer().EntityData));
+            //CurrentPlayerDataStates.Add(DeepCopyEntityData(CurrentPlayer().EntityData));
+            //CurrentPlayerDataStates.Add(DeepCopyEntityData(Players[CurrPlayerId].EntityData));
+            Debug.Log($"SnapshotCurrentPlayerData | CurrentPlayerDataStates Count = {CurrentPlayerDataStates.Count}");
         }
 
-        public void RevertCurrentPlayerData()
+        public EntityData RevertCurrentPlayerData()
         {
             //Debug.Log("REVERT!");
             //Array.Resize(ref CurrentPlayerDataStates, CurrentPlayerDataStates.Length - 1);
             //CurrentPlayer().EntityData = CurrentPlayerDataStates[^1];
+            //CurrentPlayerDataStates.RemoveAt(CurrentPlayerDataStates.Count - 1);
+            //var a = CurrentPlayerDataStates[^1];
+
+            //return a;
             CurrentPlayerDataStates.Pop();
+            return CurrentPlayerDataStates.Peek();
         }
 
         public void UpdateAveragePlayerLevel()
@@ -238,7 +246,7 @@ namespace Core
 
         private EntityData DeepCopyEntityData(EntityData ed)
         {
-            EntityData copy = ed;
+            EntityData copy = new(ed);
 
             copy.Stamps = ed.Stamps != null ? (StampType[])ed.Stamps.Clone() : null;
             copy.OwnedStrorefrontIds = ed.OwnedStrorefrontIds != null ? (int[])ed.OwnedStrorefrontIds.Clone() : null;

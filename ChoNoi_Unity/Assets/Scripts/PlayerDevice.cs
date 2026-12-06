@@ -26,7 +26,7 @@ public class PlayerDevice : MonoBehaviour
         _playerState = ps;
         _gameplayTest = gt;
 
-        playerInputController.Initialize(ps, gt);
+        playerInputController.Initialize();
         _eventSystemEnabler.Initialize(ps, gt);
 
         _uiLevelUpManager.Initialize(ps, gt);

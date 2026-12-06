@@ -18,7 +18,7 @@ public class RandomWarpToEntitiesMod : StatModifierChangerSO
         foreach (var gameObject in playerGameObjects) 
         {
             EntityPiece player = gameObject.GetComponent<EntityPiece>();
-            if (player != GameplayTest.instance.currentPlayer)
+            if (player != GameplayTest.Instance.currentPlayer)
                 players.Add(player);
         }
 

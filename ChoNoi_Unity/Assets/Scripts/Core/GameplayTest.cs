@@ -17,6 +17,7 @@ using Random = System.Random;
 /// </summary>
 public partial class GameplayTest : NetworkBehaviour
 {
+    public static GameplayTest Instance;
     //[SerializeField] private MapNode _respawnNode;
     [SerializeField] private int _respawnNodeId = 1;
 
@@ -47,8 +48,6 @@ public partial class GameplayTest : NetworkBehaviour
     [SerializeField] private int debugMoneyLoss;
     [SerializeField] private ItemStats debugItem1;
     [SerializeField] private ItemStats debugItem2;
-
-    public static GameplayTest instance;
 
     [SerializeField]
     public List<EntityPiece> playerUnits = new List<EntityPiece>();
@@ -401,7 +400,7 @@ public partial class GameplayTest : NetworkBehaviour
 
         debugPhaseText.text = "";
 
-        instance = this;
+        Instance = this;
         sceneManager = GameObject.FindGameObjectWithTag("SceneManager").GetComponent<SceneGameManager>();
         //playerUnits.AddRange(FindObjectsOfType<EntityPiece>());
         //nextPlayers = playerUnits;
@@ -448,8 +447,8 @@ public partial class GameplayTest : NetworkBehaviour
 
 
         // Board Setup
-        BoardNodeManager.Initialize();
-        _availableNodeIndicator.Initialize(this);
+        //BoardNodeManager.Initialize();
+        //_availableNodeIndicator.Initialize(this);
         BoardNodeData[] boardNodes = new BoardNodeData[BoardNodeManager.NodeDictionary.Count];
 
         //for (int i = 0; i < BoardNodeManager.NodeDictionary.Count; i++)
@@ -488,7 +487,7 @@ public partial class GameplayTest : NetworkBehaviour
 
         for (int i = 0; i < _currentGameState.GameRuleset.NumberOfPlayers; i++)
         {
-            playerUnits[i].Initialize(_currentGameState.Players[i], this);
+            //playerUnits[i].Initialize(_currentGameState.Players[i]);
         }
 
 
@@ -509,6 +508,7 @@ public partial class GameplayTest : NetworkBehaviour
         _currentGameState.CurrentPlayerDataStates = new Stack<EntityData>();
         _currentGameState.GamePhase = GamePhase.GameStart; // finished game prep, lets go
         //this._currentGameState = _currentGameState;
+        _setupIsDone = true;
     }
     //void Awake()
     //{
@@ -517,7 +517,7 @@ public partial class GameplayTest : NetworkBehaviour
     //}
 
     // Update is called once per frame
-    [Server]
+    //[Server]
     void Update()
     {
         if ((!IsServerInitialized && !IsClientInitialized)) return;
@@ -1294,7 +1294,7 @@ public partial class GameplayTest : NetworkBehaviour
     private void HandleRollMoveDie(GameState prevState, ref GameState newState)
     {
         newState.MoveDieRoll = newState.MovementLeft = CalculateMoveDieRoll(prevState, ref newState);
-
+        newState.SnapshotCurrentPlayerData();
         //newState.SnapshotCurrentPlayerData();
         newState.GamePhase = GamePhase.PickDirection;
     }
@@ -1848,9 +1848,10 @@ public partial class GameplayTest : NetworkBehaviour
         {
             p1Ed.OccupiedNodeId = _respawnNodeId;
             p1Ed.PreviousNodeId = -1;
+            p1Ed.Statuses.Add(Status.Dead);
         }
         //_inputControllers[currentPlayer.id].SwitchActionMapRewrite(_currentGameState.GamePhase);
-        _inputControllers[newState.CurrPlayerId].SwitchActionMapRewrite(_currentGameState.GamePhase);
+        //_inputControllers[newState.CurrPlayerId].SwitchActionMapRewrite(_currentGameState.GamePhase);
 
         // Put current player back to normal pos
         //currentPlayer.transform.position += new Vector3(0, 0, .05f);
@@ -1866,6 +1867,11 @@ public partial class GameplayTest : NetworkBehaviour
         //newState.CurrentPlayer()Obj = playerUnits[newState.CurrPlayerId];
         var p2 = newState.Players[newState.CurrPlayerId].Id;
         ref var p2Ed = ref newState.Players[newState.CurrPlayerId].EntityData;
+        if (p2Ed.Statuses.Contains(Status.Dead))
+        {
+            p2Ed.Statuses.Remove(Status.Dead);
+            p2Ed.Health = p2Ed.MaxHealth;
+        }
 
         // Done eating and chillin, get out of the estalbishment!
         if (p2Ed.Statuses.Contains(Status.InsideVendor))
@@ -1894,10 +1900,10 @@ public partial class GameplayTest : NetworkBehaviour
 
         m_NextPlayerTurn.RaiseEvent(currentPlayer);
 
-        foreach (var inputController in _inputControllers)
-        {
-            inputController.SetCurrentPlayer(newState.CurrPlayerId);
-        }
+        //foreach (var inputController in _inputControllers)
+        //{
+        //    inputController.SetCurrentPlayer(newState.CurrPlayerId);
+        //}
         //currentPlayerInitialNode = currentPlayer.occupiedNode;
         //phase = GamePhase.ItemSelection;
     }

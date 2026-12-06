@@ -9,6 +9,7 @@ using UnityEngine.Rendering.Universal;
 
 public class StampComponent : MonoBehaviour
 {
+    private bool _hasInitialized;
     private BoardNodeManager _boardNodeManager;
     private BoardNode _boardNode;
 
@@ -32,6 +33,8 @@ public class StampComponent : MonoBehaviour
 
     private void UpdateFromGameState(FrameGameState gameState)
     {
+        if (!_hasInitialized) return;
+
         //if (gameState.NewState.CurrentPlayer().EntityData.OccupiedNodeId != _boardNode.Id) return;
         if (!gameState.DidChangePhases()) return;
         if (gameState.NewState.CurrentPlayer().EntityData.OccupiedNodeId != _boardNode.Id) return;
@@ -43,6 +46,7 @@ public class StampComponent : MonoBehaviour
 
     public void Initialize(BoardNodeManager bnm, BoardNode bn)
     {
+        _hasInitialized = true;
         _boardNodeManager = bnm;
         _boardNode = bn;
         //_boardNode.BoardNodeData.StampData = new StampData();

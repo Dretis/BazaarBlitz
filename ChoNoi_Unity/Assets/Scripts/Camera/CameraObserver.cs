@@ -7,7 +7,8 @@ using Core.Events;
 public class CameraObserver : MonoBehaviour
 {
     //[SerializeField] private CinemachineComposer composer;
-    private EntityPiece currentPlayer;
+    [SerializeField] private List<EntityPiece> _entityPieces;
+
 
     [SerializeField] private float minOrthDistance = 1.04f;
     [SerializeField] private float maxOrthDistance = 5.04f;
@@ -29,7 +30,7 @@ public class CameraObserver : MonoBehaviour
     [SerializeField] private CinemachineVirtualCamera discardZoomCam;
 
     [Header("Listen on Event Channels")]
-    public PlayerEventChannelSO m_NextPlayerTurn;
+    //public PlayerEventChannelSO m_NextPlayerTurn;
     //public VoidEventChannelSO m_EnableFreeview;
     //public VoidEventChannelSO m_DisableFreeview;
 
@@ -66,10 +67,16 @@ public class CameraObserver : MonoBehaviour
     //public NodeEventChannelSO m_RestockStore;
     public PlayerEventChannelSO m_PlayerWon;
 
+    public void Initialize(List<EntityPiece> players, GameState gameState)
+    {
+        _entityPieces = players;
+        SwitchTargetFocus(_entityPieces[gameState.CurrPlayerId].transform);
+    }
+
     private void OnEnable()
     {
         freeviewReticle.SetActive(false);
-        m_NextPlayerTurn.OnEventRaised += SwitchTargetFocus;
+        //m_NextPlayerTurn.OnEventRaised += SwitchTargetFocus;
         //m_EnableFreeview.OnEventRaised += SwitchFocusToReticle;
         //m_DisableFreeview.OnEventRaised += ReturnTargetFocusToCurrentPlayer;
         m_FreeviewReticleMove.OnEventRaised += OnFreeviewReticleMove;
@@ -86,9 +93,9 @@ public class CameraObserver : MonoBehaviour
         m_EnterRaycastedTile.OnEventRaised += OnEnterRaycastedTile;
         m_ExitRaycastedTile.OnEventRaised += OnExitRaycastedTile;
 
-        m_FullInventory.OnEventRaised += OnFullInventory;
+        //m_FullInventory.OnEventRaised += OnFullInventory;
 
-        m_EnteredCombatScene.OnEventRaised += OnEnteredCombatScene;
+        //m_EnteredCombatScene.OnEventRaised += OnEnteredCombatScene;
 
         m_FocusOnNode.OnEventRaised += OnFocusOnNode;
         m_LandedOnVendor.OnEventRaised += OnLandedOnVendor;
@@ -110,7 +117,7 @@ public class CameraObserver : MonoBehaviour
 
     private void OnDisable()
     {
-        m_NextPlayerTurn.OnEventRaised -= SwitchTargetFocus;
+        //m_NextPlayerTurn.OnEventRaised -= SwitchTargetFocus;
         //m_EnableFreeview.OnEventRaised -= SwitchFocusToReticle;
         //m_DisableFreeview.OnEventRaised -= ReturnTargetFocusToCurrentPlayer;
         m_FreeviewReticleMove.OnEventRaised -= OnFreeviewReticleMove;
@@ -127,9 +134,9 @@ public class CameraObserver : MonoBehaviour
         m_EnterRaycastedTile.OnEventRaised -= OnEnterRaycastedTile;
         m_ExitRaycastedTile.OnEventRaised -= OnExitRaycastedTile;
 
-        m_FullInventory.OnEventRaised -= OnFullInventory;
+        //m_FullInventory.OnEventRaised -= OnFullInventory;
 
-        m_EnteredCombatScene.OnEventRaised -= OnEnteredCombatScene;
+        //m_EnteredCombatScene.OnEventRaised -= OnEnteredCombatScene;
 
         m_FocusOnNode.OnEventRaised -= OnFocusOnNode;
         m_LandedOnVendor.OnEventRaised -= OnLandedOnVendor;
@@ -157,7 +164,7 @@ public class CameraObserver : MonoBehaviour
         //composer = vcam.GetCinemachineComponent<CinemachineComposer>();
     }
 
-    void SwitchTargetFocus(EntityPiece entity)
+    void SwitchTargetFocus(Transform t)
     {
         freeviewCam.enabled = false;
         zoomedInCam.enabled = false;
@@ -165,11 +172,11 @@ public class CameraObserver : MonoBehaviour
         focusZoomCam.enabled = false;
         discardZoomCam.enabled = false;
 
-        currentPlayer = entity;
-        vcam.Follow = entity.transform;
+        //currentPlayer = entity;
+        vcam.Follow = t;
 
         freeviewReticle.SetActive(false);
-        Debug.Log($"Entity {entity} | Following {vcam.Follow}");
+        Debug.Log($"Entity {t.name} | Following {vcam.Follow}");
         //var composer = vcam.GetCinemachineComponent<CinemachineComposer>();
         //composer.m_TrackedObjectOffset = new Vector3(0, 0.5f, 0);
         //composer.m_TrackedObjectOffset = defaultFollowOffset;
@@ -255,17 +262,19 @@ public class CameraObserver : MonoBehaviour
         magnifyFocusCam.enabled = false;
     }
 
-    private void OnFullInventory(EntityPiece player)
+    private void OnFullInventory(GameState gameState)
     {
         combatZoomCam.enabled = false;
 
-        discardZoomCam.Follow = currentPlayer.transform;
+        //discardZoomCam.Follow = currentPlayer.transform;
+        discardZoomCam.Follow = _entityPieces[gameState.CurrPlayerId].transform;
         discardZoomCam.enabled = true;
     }
 
-    private void OnEnteredCombatScene()
+    private void OnEnteredCombatScene(GameState gameState)
     {
-        combatZoomCam.Follow = currentPlayer.transform;
+        //combatZoomCam.Follow = currentPlayer.transform;
+        combatZoomCam.Follow = _entityPieces[gameState.CurrPlayerId].transform;
         combatZoomCam.enabled = true;
     }
 
@@ -313,7 +322,7 @@ public class CameraObserver : MonoBehaviour
 
     private void OnLandedOnMultipleEntities(List<EntityPiece> entities)
     {
-        zoomedInCam.Follow = currentPlayer.transform;
+        //zoomedInCam.Follow = currentPlayer.transform;
 
         zoomedInCam.enabled = true;
     }
@@ -353,6 +362,12 @@ public class CameraObserver : MonoBehaviour
     {
         if (gameState.DidChangePhases())
         {
+            
+            if (gameState.NewState.GamePhase is GameplayTest.GamePhase.StartTurn)
+            {
+                SwitchTargetFocus(_entityPieces[gameState.NewState.CurrPlayerId].transform);
+            }
+
             if (gameState.NewState.GamePhase is GameplayTest.GamePhase.InitialTurnMenu)
             {
                 zoomedInCam.enabled = false;
@@ -363,6 +378,7 @@ public class CameraObserver : MonoBehaviour
             {
                 //zoomedInCam.Follow = gameState.NewState.CurrentPlayerObj.transform;
                 zoomedInCam.enabled = true;
+                zoomedInCam.Follow = _entityPieces[gameState.NewState.CurrPlayerId].transform;
             }
 
             if (gameState.NewState.GamePhase is GameplayTest.GamePhase.PickDirection)
@@ -384,6 +400,15 @@ public class CameraObserver : MonoBehaviour
                 focusZoomCam.enabled = false;
             }
 
+            if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.CombatTime)
+            {
+                // Exit 
+                combatZoomCam.enabled = false;
+            }
+            if (gameState.NewState.GamePhase is GameplayTest.GamePhase.CombatTime)
+            {
+                OnEnteredCombatScene(gameState.NewState);
+            }
             // Player Cutscenes
             /*
             if (gameState.NewState.GamePhase is GameplayTest.GamePhase.IncidentHappening)

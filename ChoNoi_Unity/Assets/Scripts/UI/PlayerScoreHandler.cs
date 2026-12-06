@@ -23,7 +23,7 @@ public class PlayerScoreHandler : MonoBehaviour
 
     //private EntityPiece assignedPlayer;
     //private EntityData assignedEntity;
-    private PlayerState assignedPlayerState;
+    //private PlayerState assignedPlayerState;
     private int assignedPlayerId;
     [SerializeField] private CanvasGroup scoreGroup;
     [Space]
@@ -114,12 +114,13 @@ public class PlayerScoreHandler : MonoBehaviour
     public void AssignPlayerToScore(PlayerState ps)
     {
         assignedPlayerId = ps.Id;
-        assignedPlayerState = ps;
+        //assignedPlayerState = ps;
     }
 
-    public void InitialScoreSetup()
+    public void InitialScoreSetup(GameState state)
     {
         // Set name
+        var assignedPlayerState = state.Players[assignedPlayerId];
         //playerName.text = "" + assignedPlayerState.entityName;
         SetPlayerName(assignedPlayerState.EntityData.EntityName);
 
@@ -152,7 +153,7 @@ public class PlayerScoreHandler : MonoBehaviour
         //}
         //playerInfoInvItems = tempInvList;
 
-        UpdateScore();
+        UpdateScore(state);
 
         SetMoney(assignedPlayerState.EntityData.Money);
         playerMoney.GetComponent<UIEffect>().enabled = false;
@@ -179,22 +180,22 @@ public class PlayerScoreHandler : MonoBehaviour
         this.enabled = false;
     }
 
-    public void UpdateScore()
+    public void UpdateScore(GameState state)
     {
         // Update specific player score on the scoreboard based on their ID.
-        UpdateLevel();
+        UpdateLevel(state);
 
-        UpdateMoney();
+        UpdateMoney(state);
 
-        UpdateHealth();
+        UpdateHealth(state);
 
-        UpdateInfoDiceNumbers();
+        UpdateInfoDiceNumbers(state);
 
-        UpdateInfoInvItems();
+        UpdateInfoInvItems(state);
 
-        UpdateMoneyInterest(); // maybe only if you have interest
+        UpdateMoneyInterest(state); // maybe only if you have interest
 
-        UpdateHeldStamps();
+        UpdateHeldStamps(state);
     }
 
     public void ShowScoreVisual()
@@ -245,8 +246,9 @@ public class PlayerScoreHandler : MonoBehaviour
         //playerMoney.GetComponent<UIEffect>().enabled = false;
     }
 
-    public void UpdateMoney()
+    public void UpdateMoney(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
         if (playerMoneyNumber == assignedPlayerState.EntityData.Money)
         {
             //Debug.Log($"!! Money is the same. {assignedPlayerState.EntityData.EntityName} has {assignedPlayerState.EntityData.Money}");
@@ -254,11 +256,11 @@ public class PlayerScoreHandler : MonoBehaviour
         }
 
         var moneyShine = playerMoney.GetComponent<UIEffect>();
-        
-        if (moneyShine.enabled && assignedPlayerState.EntityData.Money < GameplayTest.instance.currentRuleset.PointGoal)
+        //Debug.Log($"state.GameRuleset.PointGoal = {state.GameRuleset.PointGoal} ???");
+        if (moneyShine.enabled && assignedPlayerState.EntityData.Money < state.GameRuleset.PointGoal)
             playerMoney.GetComponent<UIEffect>().enabled = false;
 
-        if (assignedPlayerState.EntityData.Money >= GameplayTest.instance.currentRuleset.PointGoal)
+        if (assignedPlayerState.EntityData.Money >= state.GameRuleset.PointGoal)
         {
             playerMoney.color = goalMoneyColor;
             playerMoney.GetComponent<UIEffect>().enabled = true;
@@ -280,8 +282,9 @@ public class PlayerScoreHandler : MonoBehaviour
         playerMoneyNumber = assignedPlayerState.EntityData.Money;
     }
 
-    public void UpdateHealth()
+    public void UpdateHealth(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
         //playerMaxHP.text = $"/{assignedPlayerState.MaxHealth * assignedPlayerState.CurrentStatsModifier.maxHealthMultModifier + assignedPlayerState.CurrentStatsModifier.maxHealthFlatModifier}";
         playerMaxHP.text = $"/{assignedPlayerState.EntityData.MaxHealth}";
 
@@ -315,8 +318,9 @@ public class PlayerScoreHandler : MonoBehaviour
         playerSprite.sprite = playerEmotions[e];
     }
 
-    public void UpdateExp()
+    public void UpdateExp(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
         //playerExp.text = "[" + (int)assignedPlayerState.ReputationPoints + "/" + (int)assignedPlayerState.levelThreshold + "]";
         playerNextExp.text = $"/{(int)assignedPlayerState.EntityData.ExpThreshold}";
 
@@ -333,8 +337,9 @@ public class PlayerScoreHandler : MonoBehaviour
         playerExpNumber = (int)assignedPlayerState.EntityData.Experience;
     }
 
-    public void UpdateLevel()
+    public void UpdateLevel(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
         //var lvl = assignedPlayerState.Level;
         var lvl = assignedPlayerState.EntityData.Level;
 
@@ -348,13 +353,14 @@ public class PlayerScoreHandler : MonoBehaviour
         }
 
         playerLevel.text = "*\n" + assignedPlayerState.EntityData.Level;
-        UpdateExp();
+        UpdateExp(state);
         //playerExp.text = "[" + (int)assignedPlayerState.ReputationPoints + "/" + (int)assignedPlayerState.levelThreshold + "]";
     }
 
 
-    public void UpdateHeldStamps()
+    public void UpdateHeldStamps(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
         var notObtainColor = Color.white - new Color(0, 0, 0, 0.75f);
         var stamps = assignedPlayerState.EntityData.Stamps;
         //Debug.Log($"assignedPlayerState = {assignedPlayerState}");
@@ -430,8 +436,9 @@ public class PlayerScoreHandler : MonoBehaviour
         }
     }
 
-    public void ClearHeldStamps()
+    public void ClearHeldStamps(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
         foreach (Stamp.StampType s in assignedPlayerState.EntityData.Stamps)
         {
             HideObtainedStamps(s);
@@ -439,16 +446,17 @@ public class PlayerScoreHandler : MonoBehaviour
     }
 
     // "More Info" stuffs
-    public void UpdateInfoDiceNumbers()
+    public void UpdateInfoDiceNumbers(GameState state)
     {
-        UpdateDiceStat(Action.WeaponType.Melee);
-        UpdateDiceStat(Action.WeaponType.Gun);
-        UpdateDiceStat(Action.WeaponType.Magic);
-        UpdateDiceStat(Action.WeaponType.Speed);
+        UpdateDiceStat(state, Action.WeaponType.Melee);
+        UpdateDiceStat(state, Action.WeaponType.Gun);
+        UpdateDiceStat(state, Action.WeaponType.Magic);
+        UpdateDiceStat(state, Action.WeaponType.Speed);
     }
 
-    public void UpdateDiceStat(Action.WeaponType type)
+    public void UpdateDiceStat(GameState state, Action.WeaponType type)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
         var player = assignedPlayerState.EntityData;
         var ti = (int)type; // type index
         float statDieFlatMod = 0;
@@ -526,8 +534,10 @@ public class PlayerScoreHandler : MonoBehaviour
         }
 
     }
-    public void UpdateInfoInvItems()
+    public void UpdateInfoInvItems(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
+
         var player = assignedPlayerState.EntityData;
         Sprite playerItemSprite;
 
@@ -546,8 +556,10 @@ public class PlayerScoreHandler : MonoBehaviour
         }
     }
     
-    public void UpdateMoneyInterest()
+    public void UpdateMoneyInterest(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
+
         var ratePercentage = assignedPlayerState.EntityData.CurrentStatsModifier.interestRate * 100;
         int interest = (int)(assignedPlayerState.EntityData.CurrentStatsModifier.interestRate * assignedPlayerState.EntityData.StorestockTotal);
 
@@ -556,8 +568,10 @@ public class PlayerScoreHandler : MonoBehaviour
                                  $"\n<color=#FFF5C6>{ratePercentage}% Interest: </color=> <b>+{interest}<sprite=\"Coin Icon\" index=0></b>";
     }
 
-    public void RefreshActiveEffects()
+    public void RefreshActiveEffects(GameState state)
     {
+        var assignedPlayerState = state.Players[assignedPlayerId];
+
         var activeEffects = assignedPlayerState.EntityData.ActiveEffects;
 
         DestroyAllActiveEffects();

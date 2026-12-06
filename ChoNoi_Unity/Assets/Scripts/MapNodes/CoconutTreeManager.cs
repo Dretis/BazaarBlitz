@@ -49,7 +49,7 @@ public class CoconutTreeManager : MonoBehaviour
     }
     private void OnLandOnCoconutTree(MapNode node)
     {
-        affectedPlayer = GameplayTest.instance.currentPlayer.occupiedNode.transform;
+        affectedPlayer = GameplayTest.Instance.currentPlayer.occupiedNode.transform;
         affectedCurrentNode.Clear();
         affectedCurrentNode.Add(node);
 
@@ -69,7 +69,7 @@ public class CoconutTreeManager : MonoBehaviour
 
     public void GiveCoconutToCurrentPlayer()
     {
-        GameplayTest.instance.currentPlayer.inventory.Add(coconutItem);
+        GameplayTest.Instance.currentPlayer.inventory.Add(coconutItem);
     }
 
     public void SignalDamageAffectedNodes(float damage)
@@ -89,6 +89,6 @@ public class CoconutTreeManager : MonoBehaviour
     {
         Debug.Log("Cutscene Incident over");
         //GameplayTest.instance.incidentIsPlaying = false;
-        GameplayTest.instance.phase = GameplayTest.GamePhase.EndTurn;
+        GameplayTest.Instance.phase = GameplayTest.GamePhase.EndTurn;
     }
 }

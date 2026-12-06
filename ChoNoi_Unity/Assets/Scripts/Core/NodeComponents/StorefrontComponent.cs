@@ -10,6 +10,7 @@ using Core.Events;
 
 public class StorefrontComponent : MonoBehaviour
 {
+    private bool _hasInitialized;
     private BoardNode _boardNode; // og
     //[SerializeField] private StorefrontData _storefrontData;
 
@@ -40,6 +41,8 @@ public class StorefrontComponent : MonoBehaviour
     private void UpdateFromGameState(FrameGameState gameState)
     {
         //if (gameState.NewState.SelectedBoardNodeId != _boardNode.Id) return;
+        if (!_hasInitialized) return;
+
         if (!gameState.DidChangePhases()) return;
         if (gameState.NewState.SelectedBoardNodeId != _boardNode.Id) return;
         if (gameState.PrevState.GamePhase is GameplayTest.GamePhase.PrepStockStore &&
@@ -57,12 +60,14 @@ public class StorefrontComponent : MonoBehaviour
         }
     }
 
-    public void Initialize(BoardNode bn)
+    public void Initialize(BoardNode bn, PlayerState owner)
     {
+        _hasInitialized = true;
         _boardNode = bn;
-        //_boardNode.BoardNodeData.StorefrontData = new StorefrontData(ps);
-        //storefrontColor = ps.EntityData.MainColor;
-        //UpdateStoreVisual();
+
+        _boardNode.BoardNodeData.StorefrontData = new StorefrontData(owner.Id);
+        storefrontColor = owner.EntityData.MainColor;
+        UpdateStoreVisual();
     }
 
     private void SetStoreColor(PlayerState ps)

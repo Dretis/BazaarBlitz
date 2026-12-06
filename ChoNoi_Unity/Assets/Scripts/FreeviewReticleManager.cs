@@ -52,9 +52,9 @@ public class FreeviewReticleManager : MonoBehaviour
         if (collision.TryGetComponent<MapNode>(out MapNode node))
         {
             // Raycast Target - Reticle QOL *update this code later
-            if (instance.phase == GamePhase.RaycastTargetSelection)
+            if (Instance.phase == GamePhase.RaycastTargetSelection)
             {
-                var p = instance.currentPlayer;
+                var p = Instance.currentPlayer;
                 var wm = p.currentStatsModifier.warpMode;
 
                 if (wm == EntityStatsModifiers.WarpMode.Tiles) // Banh Mi
